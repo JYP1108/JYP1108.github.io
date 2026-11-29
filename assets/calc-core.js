@@ -46,7 +46,9 @@
     dailyCap: 68100,
     minHourlyWage: 10320,
     ratio: 0.6,
-    floorRatio: 0.8
+    floorRatio: 0.8,
+    // 1일 소정근로시간은 근로기준법 제50조의 법정근로시간(1일 8시간)을 넘을 수 없다.
+    maxDailyHours: 8
   };
 
   var CARD = {
@@ -470,7 +472,8 @@
     var o = opts || {};
     var wage3m = Math.max(0, toNumber(o.wage3m));
     var days = Math.max(1, toNumber(o.periodDays) || 92);
-    var dailyHours = clamp(toNumber(o.dailyHours) || 8, 1, 12);
+    // 8시간을 넘겨 입력해도 소정근로시간으로는 8시간까지만 인정한다.
+    var dailyHours = clamp(toNumber(o.dailyHours) || 8, 1, UNEMPLOYMENT.maxDailyHours);
     var age = toNumber(o.age);
     var insured = toNumber(o.insuredYears);
     var disabled = !!o.disabled;
@@ -486,6 +489,11 @@
       dailyBenefit = floor;
       applied = '하한액';
     } else if (raw > cap) {
+      dailyBenefit = cap;
+      applied = '상한액';
+    }
+    // 어떤 분기에서도 1일 상한액을 넘지 않게 마지막에 한 번 더 자른다.
+    if (dailyBenefit > cap) {
       dailyBenefit = cap;
       applied = '상한액';
     }

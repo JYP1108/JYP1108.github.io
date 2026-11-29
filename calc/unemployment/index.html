@@ -71,8 +71,19 @@
           <div class="input-row"><input id="periodDays" type="number" min="60" max="100" step="1" value="92"><span class="unit">일</span></div>
         </div>
         <div class="field">
-          <label for="dailyHours">1일 소정근로시간 <span class="hint">하한액은 이 시간에 비례합니다.</span></label>
-          <div class="input-row"><input id="dailyHours" type="number" min="1" max="12" step="1" value="8"><span class="unit">시간</span></div>
+          <label for="dailyHours">1일 소정근로시간 <span class="hint">근로계약서에 정한 하루 근무시간. 1일 8시간이 법정 상한이라 8시간을 넘어도 8시간으로 계산하고, 하한액은 이 시간에 비례합니다.</span></label>
+          <div class="input-row">
+            <select id="dailyHours">
+              <option value="1">1시간 이하</option>
+              <option value="2">2시간</option>
+              <option value="3">3시간</option>
+              <option value="4">4시간</option>
+              <option value="5">5시간</option>
+              <option value="6">6시간</option>
+              <option value="7">7시간</option>
+              <option value="8" selected>8시간 이상</option>
+            </select>
+          </div>
         </div>
       </fieldset>
 
@@ -163,6 +174,7 @@
     <details>
       <summary>아르바이트처럼 하루 근무시간이 짧으면 어떻게 되나요?</summary>
       <p>하한액이 1일 소정근로시간에 비례해 낮아집니다. 4시간 근무자는 33,024원, 6시간은 49,536원입니다. 평균임금의 60%가 그 하한보다 많으면 평균임금 기준으로 계산합니다.</p>
+      <p>반대로 하루 8시간을 넘게 일하기로 한 계약이라도 소정근로시간은 1일 8시간까지만 인정됩니다(근로기준법 제50조). 10시간, 12시간 계약이어도 하한액은 8시간 기준인 66,048원보다 커지지 않고, 초과 근무는 연장근로 수당으로 받는 몫입니다. 이직확인서의 1일 소정근로시간도 '8시간 이상'으로 적습니다.</p>
     </details>
     <details>
       <summary>7일 대기기간에는 돈을 못 받나요?</summary>
@@ -195,6 +207,7 @@
     <ul class="sources">
       <li>고용보험법 제45조(기초일액), 제46조(구직급여일액·최저구직급여일액), 제48조(수급기간), 제50조(소정급여일수), 별표 1</li>
       <li>고용보험법 시행령 제68조 (기초일액 상한 113,500원, 2026년 1월 1일 이후 이직자 적용)</li>
+      <li>근로기준법 제50조 (1일 법정근로시간 8시간 — 1일 소정근로시간은 8시간을 넘지 않습니다)</li>
       <li>2026년 최저임금 고시 시급 10,320원</li>
       <li>고용노동부 고객상담센터(1350) 2026년 구직급여 상한액 안내</li>
     </ul>
