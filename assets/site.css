@@ -386,6 +386,41 @@ select:focus {
   white-space: nowrap;
 }
 
+.edu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.edu-row .edu-name {
+  flex: 0 0 46px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.edu-row select {
+  flex: 0 0 42%;
+  min-width: 0;
+}
+
+.edu-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .edu-row {
+    flex-wrap: wrap;
+  }
+  .edu-row select,
+  .edu-row input {
+    flex: 1 1 100%;
+  }
+}
+
 .choice {
   display: flex;
   gap: 6px;

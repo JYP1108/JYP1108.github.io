@@ -87,12 +87,8 @@
           <div class="input-row"><input id="child20" type="number" min="0" max="8" step="1" value="0"><span class="unit">명</span></div>
         </div>
         <div class="field">
-          <label for="schoolChildren">교육비를 낸 초·중·고 자녀</label>
-          <div class="input-row"><input id="schoolChildren" type="number" min="0" max="8" step="1" value="0"><span class="unit">명</span></div>
-        </div>
-        <div class="field">
-          <label for="collegeChildren">교육비를 낸 대학생 자녀</label>
-          <div class="input-row"><input id="collegeChildren" type="number" min="0" max="8" step="1" value="0"><span class="unit">명</span></div>
+          <label for="eduChildCount">교육비를 낸 자녀 수 <span class="hint">취학 전·초·중·고는 1명당 300만원, 대학생은 1명당 900만원까지 공제합니다. 아래에서 자녀별로 금액을 넣습니다</span></label>
+          <div class="input-row"><input id="eduChildCount" type="number" min="0" max="8" step="1" value="0"><span class="unit">명</span></div>
         </div>
       </fieldset>
 
@@ -159,12 +155,9 @@
           <div class="input-row"><input id="medicalInfertility" data-money inputmode="numeric" type="text" value="0"><span class="unit">원</span></div>
         </div>
         <div class="field">
-          <label for="eduSchool">초·중·고 교육비 <span class="hint">자녀 1명당 300만원까지</span></label>
-          <div class="input-row"><input id="eduSchool" data-money inputmode="numeric" type="text" value="0"><span class="unit">원</span></div>
-        </div>
-        <div class="field">
-          <label for="eduCollege">대학 교육비 <span class="hint">자녀 1명당 900만원까지</span></label>
-          <div class="input-row"><input id="eduCollege" data-money inputmode="numeric" type="text" value="0"><span class="unit">원</span></div>
+          <label id="eduLabel">자녀별 교육비 <span class="hint">자녀 한 명이 한도를 넘겨도 초과분을 다른 자녀 한도로 옮길 수 없습니다. 자녀마다 따로 넣어야 정확합니다</span></label>
+          <div id="eduList"></div>
+          <p class="caption" id="eduNote" style="margin-top:8px"></p>
         </div>
         <div class="field">
           <label for="donation">기부금 <span class="hint">법정·지정 기부금, 고향사랑기부금 포함</span></label>
@@ -214,6 +207,7 @@
       <p class="caption" id="cardDetail" style="margin-top:14px"></p>
       <p class="caption" id="pensionDetail" style="margin-top:6px"></p>
       <p class="caption" id="medicalDetail" style="margin-top:6px"></p>
+      <p class="caption" id="educationDetail" style="margin-top:6px"></p>
     </aside>
   </div>
 
@@ -240,7 +234,7 @@
         <tbody>
           <tr><td>카드 소득공제 기본한도</td><td>300만원 (7,000만원 초과 250만원)</td><td>기본공제 자녀·손자녀(만 20세 이하) 1명당 +50만원, 최대 400만원 (초과 구간은 1명당 +25만원, 최대 300만원)</td></tr>
           <tr><td>자녀세액공제 대상</td><td>8세 이상</td><td>9세 이상</td></tr>
-          <tr><td>교육비 공제</td><td>초·중·고 수업료 등</td><td>초등 2학년 이하·9세 미만 자녀의 예체능 학원비 추가</td></tr>
+          <tr><td>교육비 공제</td><td>초·중·고 수업료 등</td><td>초등 2학년 이하·9세 미만 자녀의 예체능 학원비 추가(1명당 300만원 한도 안에서)</td></tr>
           <tr><td>고향사랑기부금</td><td>10만원 초과분 15%</td><td>10만~20만원 구간 40%</td></tr>
           <tr><td>월세 세액공제</td><td>세대주만</td><td>다른 시·군·구에 사는 무주택 배우자도 각자 공제</td></tr>
         </tbody>
@@ -275,6 +269,10 @@
     <details>
       <summary>월세 공제는 어떤 조건에서 받을 수 있나요?</summary>
       <p>총급여 8,000만원(종합소득금액 7,000만원) 이하 무주택 세대주와 그 배우자가 대상입니다. 임대차계약서 주소로 전입해 주민등록 주소와 같아야 하고, 국민주택규모(85㎡) 이하이거나 기준시가 4억원 이하 주택이어야 합니다. 연 1,000만원까지 17%(총급여 5,500만원 초과는 15%)를 공제합니다.</p>
+    </details>
+    <details>
+      <summary>교육비 공제 한도는 자녀마다 따로인가요?</summary>
+      <p>따로입니다. 소득세법 제59조의4 제3항은 기본공제대상자인 자녀의 교육비를 취학 전 아동·초·중·고등학생 1명당 연 300만원, 대학생 1명당 연 900만원까지 인정하고 15%를 세액공제합니다. 한도가 사람별이므로 자녀 한 명이 350만원을 쓰고 다른 자녀가 100만원을 썼다면 합계 450만원이 아니라 300만원 + 100만원 = 400만원이 공제 대상입니다. 한 자녀가 넘긴 50만원을 다른 자녀의 남은 한도로 옮길 수 없어, 합계만 넣으면 환급액이 실제보다 크게 나옵니다. 이 계산기는 자녀 수를 넣으면 자녀별 입력란을 만들어 한도를 각각 적용합니다. 교육비를 낸 자녀가 0명이면 공제액도 0원입니다. 대학원생 교육비와 직계존속의 일반 교육비는 공제 대상이 아니고, 본인 교육비는 한도 없이 공제됩니다.</p>
     </details>
     <details>
       <summary>13월의 월급이 0원이거나 오히려 더 낼 수도 있나요?</summary>
@@ -328,6 +326,88 @@
   var C = window.LifeCalc;
   var form = document.getElementById('form');
 
+  // 자녀별 교육비 입력: 자녀 수만큼 줄을 만들고, 줄마다 학교급과 금액을 받는다.
+  var eduList = document.getElementById('eduList');
+  var eduNote = document.getElementById('eduNote');
+  var eduCountInput = document.getElementById('eduChildCount');
+  var EDU_MAX = 8;
+  var eduCache = {};
+  var eduRendered = -1;
+
+  function readEducationCache() {
+    if (!eduList) return;
+    var rows = eduList.querySelectorAll('.edu-row');
+    Array.prototype.forEach.call(rows, function (row, i) {
+      eduCache[i] = { type: row.querySelector('select').value, paid: row.querySelector('input').value };
+    });
+  }
+
+  function renderEducationRows(count) {
+    if (!eduList) return;
+    var n = Math.max(0, Math.min(EDU_MAX, Math.floor(Number(count) || 0)));
+    if (n === eduRendered) return;
+    readEducationCache();
+    eduRendered = n;
+    eduList.innerHTML = '';
+    for (var i = 0; i < n; i++) {
+      var saved = eduCache[i] || { type: 'school', paid: '' };
+      var row = document.createElement('div');
+      row.className = 'edu-row';
+      row.innerHTML =
+        '<span class="edu-name">자녀 ' + (i + 1) + '</span>' +
+        '<select aria-label="자녀 ' + (i + 1) + ' 학교급">' +
+        '<option value="school">취학 전·초·중·고</option>' +
+        '<option value="college">대학생</option>' +
+        '</select>' +
+        '<input data-money data-edu-paid inputmode="numeric" type="text" placeholder="교육비" aria-label="자녀 ' + (i + 1) + ' 교육비">';
+      row.querySelector('select').value = saved.type === 'college' ? 'college' : 'school';
+      if (saved.paid) row.querySelector('input').value = saved.paid;
+      eduList.appendChild(row);
+    }
+    UI.bindMoneyInputs(eduList);
+  }
+
+  function educationChildren() {
+    var out = [];
+    if (!eduList) return out;
+    var rows = eduList.querySelectorAll('.edu-row');
+    Array.prototype.forEach.call(rows, function (row) {
+      out.push({
+        type: row.querySelector('select').value,
+        paid: C.toNumber(row.querySelector('input').value)
+      });
+    });
+    return out;
+  }
+
+  function educationNote(r) {
+    if (!eduNote) return;
+    var ed = r.education;
+    var bits = [];
+    if (ed.childCount === 0) {
+      bits.push('교육비를 낸 자녀가 0명이라 교육비 세액공제는 0원입니다. 자녀가 있다면 2번 항목의 "교육비를 낸 자녀 수"를 먼저 넣어 주세요.');
+    } else {
+      ed.people.forEach(function (p, i) {
+        if (p.capped) {
+          bits.push('자녀 ' + (i + 1) + '은 1명당 한도 ' + UI.num(p.limit) + '원까지만 공제됩니다.');
+        }
+      });
+    }
+    eduNote.textContent = bits.join(' ');
+  }
+
+  function educationDetailText(r) {
+    var ed = r.education;
+    if (ed.childCount === 0) return '교육비를 낸 자녀가 0명이라 교육비 세액공제가 없습니다.';
+    var parts = ed.people.map(function (p, i) {
+      var label = '자녀 ' + (i + 1) + (p.type === 'college' ? '(대학)' : '');
+      return label + ' ' + UI.num(p.paid) + '원' + (p.capped ? ' 중 ' + UI.num(p.applied) + '원' : '');
+    });
+    if (ed.base <= 0) return '교육비 ' + parts.join(' + ') + '이 0원이라 교육비 세액공제가 없습니다.';
+    return '교육비 ' + parts.join(' + ') + ' = 공제 대상 ' + UI.num(ed.base)
+      + '원 × 15% = ' + UI.won(Math.round(ed.credit)) + '을 공제했습니다.';
+  }
+
   function run() {
     var r = C.yearEndTax({
       grossSalary: UI.value('gross'),
@@ -335,8 +415,6 @@
       dependents: UI.value('dependents'),
       childrenTaxCredit: UI.value('childCredit'),
       children: UI.value('child20'),
-      schoolChildren: UI.value('schoolChildren'),
-      collegeChildren: UI.value('collegeChildren'),
       credit: UI.value('credit'),
       debit: UI.value('debit'),
       cash: UI.value('cash'),
@@ -350,8 +428,7 @@
       medicalSelf: UI.value('medicalSelf'),
       medicalPremature: UI.value('medicalPremature'),
       medicalInfertility: UI.value('medicalInfertility'),
-      educationSchool: UI.value('eduSchool'),
-      educationCollege: UI.value('eduCollege'),
+      educationChildren: educationChildren(),
       donation: UI.value('donation'),
       rent: UI.value('rent')
     });
@@ -427,7 +504,18 @@
       }
     }
     document.getElementById('medicalDetail').textContent = medicalText;
+
+    educationNote(r);
+    document.getElementById('educationDetail').textContent = educationDetailText(r);
   }
+
+  // 자녀 수가 바뀌면 입력 줄을 다시 그린 뒤 계산한다(줄의 입력은 form 이벤트로 처리된다).
+  if (eduCountInput) {
+    var onCount = function () { renderEducationRows(eduCountInput.value); };
+    eduCountInput.addEventListener('input', onCount);
+    eduCountInput.addEventListener('change', onCount);
+  }
+  renderEducationRows(UI.value('eduChildCount'));
 
   UI.onInput(form, run);
   form.addEventListener('submit', function (e) { e.preventDefault(); run(); });

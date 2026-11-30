@@ -252,6 +252,122 @@ test('의료비 항목이 세액공제 합계·결정세액에 반영된다', ()
   assert.ok(withInfertility.determinedTax <= none.determinedTax, '결정세액이 늘지 않음');
 });
 
+/* ------------------------------------------------------------------
+ * ⑤ 교육비 세액공제 자녀별 한도 (소득세법 제59조의4 제3항)
+ *  취학 전·초·중·고 1명당 연 300만원, 대학생 1명당 연 900만원, 15%
+ *  한도는 사람별이라 한 자녀의 초과분을 다른 자녀 한도로 옮길 수 없다.
+ * ------------------------------------------------------------------ */
+group('⑤ 교육비 세액공제 자녀별 한도');
+
+test('제보 사례: 초·중·고 2명 500만원·100만원 → (300만+100만) × 15% = 600,000원', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: [5000000, 1000000] });
+  assert.strictEqual(r.education.base, 4000000, '500만원은 300만원으로 잘리고 100만원은 그대로');
+  assert.strictEqual(r.credits.education, 600000, '90만원이 아니라 60만원');
+  assert.strictEqual(r.education.people[0].capped, true);
+  assert.strictEqual(r.education.people[1].capped, false);
+});
+
+test('자녀 0명이면 교육비를 넣어도 공제 0원', () => {
+  const none = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: [] });
+  assert.strictEqual(none.credits.education, 0);
+  assert.strictEqual(none.education.childCount, 0);
+
+  const legacy = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, schoolChildren: 0, educationSchool: 3000000 });
+  assert.strictEqual(legacy.credits.education, 0, '자녀 수 0명 + 합계 입력은 0원');
+  assert.strictEqual(legacy.education.blockedByNoChild, true, '안내용 플래그');
+
+  const legacyCollege = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, collegeChildren: 0, educationCollege: 9000000 });
+  assert.strictEqual(legacyCollege.credits.education, 0);
+});
+
+test('한 자녀가 한도를 넘어도 다른 자녀 한도로 넘길 수 없다', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: [10000000, 0] });
+  assert.strictEqual(r.credits.education, 450000, '300만원 × 15%');
+  assert.strictEqual(r.education.base, 3000000);
+});
+
+test('한도까지 채운 자녀 3명 → 900만원 × 15% = 1,350,000원', () => {
+  const r = yearEndTax({
+    grossSalary: 50000000,
+    prepaidTax: 0,
+    educationChildren: [3000000, 3000000, 3000000]
+  });
+  assert.strictEqual(r.credits.education, 1350000);
+});
+
+test('대학생은 1명당 900만원 한도 (1,200만원 → 900만원 × 15%)', () => {
+  const r = yearEndTax({
+    grossSalary: 50000000,
+    prepaidTax: 0,
+    educationChildren: [{ type: 'college', paid: 12000000 }]
+  });
+  assert.strictEqual(r.education.base, 9000000);
+  assert.strictEqual(r.credits.education, 1350000);
+});
+
+test('초·중·고와 대학생을 섞어도 각자 한도 적용', () => {
+  const r = yearEndTax({
+    grossSalary: 50000000,
+    prepaidTax: 0,
+    educationChildren: [
+      { type: 'school', paid: 5000000 },
+      { type: 'college', paid: 12000000 }
+    ]
+  });
+  assert.strictEqual(r.education.base, 12000000, '300만원 + 900만원');
+  assert.strictEqual(r.credits.education, 1800000);
+});
+
+test('취학 전 아동도 초·중·고와 같은 1명당 300만원', () => {
+  const r = yearEndTax({
+    grossSalary: 50000000,
+    prepaidTax: 0,
+    educationChildren: [{ type: 'preschool', paid: 4000000 }]
+  });
+  assert.strictEqual(r.education.base, 3000000);
+  assert.strictEqual(r.credits.education, 450000);
+});
+
+test('숫자 배열과 쉼표 문자열도 자녀별 금액으로 읽는다', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: ['5,000,000', 1000000] });
+  assert.strictEqual(r.credits.education, 600000);
+});
+
+test('자녀별 배열로 educationSchool·educationCollege를 넘겨도 각자 한도 적용', () => {
+  const r = yearEndTax({
+    grossSalary: 50000000,
+    prepaidTax: 0,
+    educationSchool: [5000000, 1000000],
+    educationCollege: [12000000]
+  });
+  assert.strictEqual(r.education.base, 13000000, '300만원 + 100만원 + 900만원');
+  assert.strictEqual(r.credits.education, 1950000);
+});
+
+test('예전 합계 입력은 그대로 동작한다 (600만원·2명 → 6,000,000원, 15% = 900,000원)', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, schoolChildren: 2, educationSchool: 6000000 });
+  assert.strictEqual(r.education.base, 6000000);
+  assert.strictEqual(r.credits.education, 900000);
+  assert.strictEqual(r.education.legacySplit, true, '자녀 수로 나눠 배분한 예전 입력');
+
+  const one = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, schoolChildren: 1, educationSchool: 3000000 });
+  assert.strictEqual(one.credits.education, 450000);
+});
+
+test('교육비가 0원이면 공제도 0원', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: [0, 0] });
+  assert.strictEqual(r.credits.education, 0);
+  assert.strictEqual(r.credits.total >= 0, true);
+});
+
+test('교육비 공제가 세액공제 합계와 결정세액에 반영된다', () => {
+  const none = yearEndTax({ grossSalary: 50000000, prepaidTax: 0 });
+  const edu = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, educationChildren: [5000000, 1000000] });
+  assert.strictEqual(edu.credits.total - none.credits.total >= 600000, true, '세액공제 합계에 60만원 반영');
+  assert.ok(edu.determinedTax <= none.determinedTax);
+  assert.strictEqual(edu.refund - none.refund >= 600000, true, '환급액도 60만원 이상 늘어난다');
+});
+
 /* ------------------------------------------------------------------ */
 console.log('\n' + (failed === 0 ? 'PASS' : 'FAIL') + ' — ' + passed + '개 통과, ' + failed + '개 실패');
 if (failed > 0) {

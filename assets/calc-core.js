@@ -10,6 +10,8 @@
  *  - 신용카드 등 소득공제: 총급여 25% 초과분, 신용 15%·체크/현금 30%·전통시장/대중교통 40%·문화체육 30%
  *    기본한도 300만원(총급여 7,000만원 초과 250만원)에 기본공제대상 자녀·손자녀(만 20세 이하) 1명당
  *    50만원(초과 구간 25만원)씩 최대 2명분 가산, 전통시장·대중교통(+문화체육) 추가한도 300만원/200만원
+ *  - 교육비 세액공제(소득세법 제59조의4 제3항): 취학 전·초·중·고 1명당 연 300만원, 대학생 1명당 연 900만원,
+ *    납입액의 15%. 한도는 사람별이므로 자녀별 금액을 받아 각각 적용한다(합계에 한도를 곱하지 않는다).
  *  - 연금계좌 세액공제(소득세법 제59조의3): 연금저축 600만원 + IRP 합산 900만원 한도, 15%/12%
  *  - 의료비 세액공제(소득세법 제59조의4 제2항): 일반 15%(연 700만원 한도), 본인·65세 이상·장애인 15%,
  *    미숙아·선천성이상아 20%, 난임시술비 30%. 총급여 3% 문턱은 일반 의료비부터 차감
@@ -259,6 +261,110 @@
   };
 
   /*
+   * 교육비 세액공제 (소득세법 제59조의4 제3항, 국세청 연말정산 안내)
+   *  취학 전 아동·초·중·고등학생 1명당 연 300만원, 대학생 1명당 연 900만원까지 15%
+   *  (대학원생은 공제 대상 아님, 본인 교육비는 한도 없음)
+   *
+   * 한도는 '사람별'이다. 자녀 한 명이 한도를 넘겨 써도 그 초과분을 다른 자녀의
+   * 남은 한도로 옮길 수 없으므로, 자녀별 금액을 받아 각각 잘라야 한다.
+   * 합계 600만원에 "1명당 300만원 × 2명 = 600만원"처럼 한도를 곱하면
+   * 500만원·100만원인 경우에도 90만원이 나와 30만원을 더 돌려주는 것으로 계산된다.
+   *
+   * 입력 키 (권장)
+   *  educationChildren: [5000000, 1000000]                     // 전부 취학 전·초·중·고
+   *  educationChildren: [{ type: 'college', paid: 12000000 }]  // type: preschool|school|college
+   *
+   * 예전 키(합계만 넘기던 호출)는 그대로 동작한다.
+   *  educationSchool + schoolChildren, educationCollege + collegeChildren
+   *  → 합계를 자녀 수로 균등 배분해 1명당 한도를 적용한다. 자녀 수가 0명이면 0원.
+   */
+  function educationLimit(type) {
+    return String(type || '').toLowerCase() === 'college' ? TAX.educationCollegeLimit : TAX.educationSchoolLimit;
+  }
+
+  function educationExpense(opts) {
+    var o = opts || {};
+    var people = [];
+    var legacySplit = false;
+    var blockedByNoChild = false;
+
+    function add(type, paid) {
+      var amount = Math.max(0, toNumber(paid));
+      var limit = educationLimit(type);
+      var applied = Math.min(amount, limit);
+      people.push({
+        type: String(type || 'school').toLowerCase(),
+        paid: amount,
+        limit: limit,
+        applied: applied,
+        capped: amount > applied,
+        credit: applied * TAX.educationRate
+      });
+    }
+
+    function addGroup(type, value, count) {
+      var n = Math.max(0, Math.floor(toNumber(count)));
+      if (Array.isArray(value)) {
+        value.forEach(function (v) {
+          add(type, v);
+        });
+        return;
+      }
+      var paid = Math.max(0, toNumber(value));
+      if (paid <= 0) return;
+      // 자녀 수가 0명이면 교육비를 넣어도 공제하지 않는다.
+      if (n <= 0) {
+        blockedByNoChild = true;
+        return;
+      }
+      if (n === 1) {
+        add(type, paid);
+        return;
+      }
+      // 합계만 넘어온 예전 입력: 자녀 수로 나눠 1명당 한도를 적용한다.
+      legacySplit = true;
+      for (var i = 0; i < n; i++) add(type, paid / n);
+    }
+
+    if (Array.isArray(o.educationChildren)) {
+      o.educationChildren.forEach(function (item) {
+        if (item && typeof item === 'object') {
+          var t = item.type || item.school || 'school';
+          add(t, item.paid !== undefined ? item.paid : item.amount);
+        } else {
+          add('school', item);
+        }
+      });
+    } else {
+      addGroup('school', o.educationSchool, o.schoolChildren);
+      addGroup('college', o.educationCollege, o.collegeChildren);
+    }
+
+    var paidTotal = 0;
+    var base = 0;
+    var credit = 0;
+    var capped = false;
+    people.forEach(function (p) {
+      paidTotal += p.paid;
+      base += p.applied;
+      credit += p.credit;
+      if (p.capped) capped = true;
+    });
+
+    return {
+      rate: TAX.educationRate,
+      childCount: people.length,
+      people: people,
+      paid: paidTotal,
+      base: base,
+      credit: credit,
+      capped: capped,
+      legacySplit: legacySplit,
+      blockedByNoChild: blockedByNoChild
+    };
+  }
+
+  /*
    * 의료비 세액공제 (소득세법 제59조의4 제2항)
    *  제1호 일반 의료비        15%, 연 700만원 한도
    *  제2호 본인·65세 이상·장애인 15%, 한도 없음
@@ -327,7 +433,6 @@
     var gross = Math.max(0, toNumber(o.grossSalary));
     var dependents = Math.max(0, Math.floor(toNumber(o.dependents)));
     var children9 = Math.max(0, Math.floor(toNumber(o.childrenTaxCredit)));
-    var schoolChildren = Math.max(0, Math.floor(toNumber(o.schoolChildren)));
 
     var card = cardDeduction(o);
 
@@ -363,11 +468,9 @@
 
     var medical = medicalCredit(o, gross);
 
-    var schoolPaid = Math.max(0, toNumber(o.educationSchool));
-    var collegePaid = Math.max(0, toNumber(o.educationCollege));
-    var schoolCap = TAX.educationSchoolLimit * Math.max(1, schoolChildren);
-    var educationBase = Math.min(schoolPaid, schoolCap) + Math.min(collegePaid, TAX.educationCollegeLimit * Math.max(0, Math.floor(toNumber(o.collegeChildren))));
-    var educationCredit = educationBase * TAX.educationRate;
+    // 교육비는 자녀별로 1명당 한도를 적용한다(educationExpense 주석 참고).
+    var education = educationExpense(o);
+    var educationCredit = education.credit;
 
     var donation = Math.max(0, toNumber(o.donation));
     var donationCredit =
@@ -417,6 +520,7 @@
       gross: gross,
       card: card,
       medical: medical,
+      education: education,
       incomeDeduction: {
         earned: Math.round(earnedDeduction),
         personal: personal,
@@ -645,6 +749,7 @@
     childTaxCredit: childTaxCredit,
     cardDeduction: cardDeduction,
     medicalCredit: medicalCredit,
+    educationExpense: educationExpense,
     yearEndTax: yearEndTax,
     benefitDays: benefitDays,
     unemployment: unemployment,
