@@ -368,6 +368,143 @@ test('교육비 공제가 세액공제 합계와 결정세액에 반영된다', 
   assert.strictEqual(edu.refund - none.refund >= 600000, true, '환급액도 60만원 이상 늘어난다');
 });
 
+/* ------------------------------------------------------------------
+ * ⑥ 고향사랑기부금 세액공제 (조세특례제한법 제58조, 2026년 1월 1일 이후 기부분)
+ *  10만원 이하 100/110, 10만원 초과 20만원 이하 40%, 20만원 초과 2,000만원 이하 15%
+ *  (특별재난지역 30%). 지방소득세 10%를 더하면 100%/44%/16.5%.
+ * ------------------------------------------------------------------ */
+group('⑥ 고향사랑기부금 세액공제 (조특법 제58조)');
+
+const hometownCredit = LifeCalc.hometownDonationCredit;
+
+test('제보 사례: 10만원 기부 → 일반 기부금 15,000원이 아니라 90,909원', () => {
+  const general = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, donation: 100000 });
+  const hometown = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, hometownDonation: 100000 });
+  assert.strictEqual(general.credits.donation, 15000, '일반 기부금 15%');
+  assert.strictEqual(hometown.credits.hometown, 90909, '10만원 × 100/110');
+  assert.strictEqual(hometown.credits.donation, 0, '전용 칸 입력은 일반 기부금 공제에 잡히지 않는다');
+});
+
+test('10만원 이하는 지방소득세까지 합하면 기부액 전액', () => {
+  [10000, 50000, 100000].forEach((amount) => {
+    const h = hometownCredit(amount);
+    assert.strictEqual(Math.round(h.creditWithLocal), amount, amount + '원 기부 → 전액');
+  });
+});
+
+test('10만원 초과 20만원 이하 40% (20만원 → 130,909원, 지방세 포함 144,000원)', () => {
+  const h = hometownCredit(200000);
+  assert.strictEqual(h.first.credit, 100000 * (100 / 110));
+  assert.strictEqual(h.second.amount, 100000);
+  assert.strictEqual(h.second.credit, 40000);
+  assert.strictEqual(Math.round(h.credit), 130909);
+  assert.strictEqual(Math.round(h.creditWithLocal), 144000);
+});
+
+test('구간별 공제액: 5만·12만·15만·30만원 (원 미만 반올림)', () => {
+  assert.strictEqual(Math.round(hometownCredit(50000).credit), 45455, '50,000 × 100/110 = 45,454.5…');
+  assert.strictEqual(Math.round(hometownCredit(120000).credit), 98909);
+  assert.strictEqual(Math.round(hometownCredit(150000).credit), 110909);
+  assert.strictEqual(Math.round(hometownCredit(300000).credit), 145909);
+});
+
+test('20만원 초과는 15%, 100만원 → 250,909원 (지방세 포함 276,000원)', () => {
+  const h = hometownCredit(1000000);
+  assert.strictEqual(h.third.amount, 800000);
+  assert.strictEqual(h.third.rate, 0.15);
+  assert.strictEqual(Math.round(h.credit), 250909);
+  assert.strictEqual(Math.round(h.creditWithLocal), 276000);
+});
+
+test('특별재난지역은 20만원 초과분 30% (100만원 → 370,909원, 지방세 포함 408,000원)', () => {
+  const h = hometownCredit({ amount: 1000000, disaster: true });
+  assert.strictEqual(h.third.rate, 0.3);
+  assert.strictEqual(Math.round(h.credit), 370909);
+  assert.strictEqual(Math.round(h.creditWithLocal), 408000);
+  const normal = hometownCredit({ amount: 1000000, disaster: false });
+  assert.strictEqual(Math.round(normal.credit), 250909, '특별재난지역이 아니면 15%');
+});
+
+test('1인당 연간 2,000만원까지만 공제 (2,500만원 → 상한 초과분 제외)', () => {
+  const cap = hometownCredit(20000000);
+  const over = hometownCredit(25000000);
+  assert.strictEqual(Math.round(cap.credit), 3100909);
+  assert.strictEqual(Math.round(over.credit), Math.round(cap.credit), '2,000만원 초과분은 공제 없음');
+  assert.strictEqual(over.overLimit, 5000000);
+});
+
+test('고향사랑기부금과 일반 기부금은 따로 더해진다', () => {
+  const only = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, donation: 3000000 });
+  const both = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, donation: 3000000, hometownDonation: 200000 });
+  assert.strictEqual(only.credits.donation, 450000);
+  assert.strictEqual(both.credits.donation, 450000, '일반 기부금 공제는 그대로');
+  assert.strictEqual(both.credits.hometown, 130909);
+  assert.strictEqual(both.credits.total - only.credits.total >= 130909, true, '세액공제 합계에 반영');
+});
+
+test('고향사랑기부금 공제가 결정세액·환급액에 반영된다', () => {
+  const none = yearEndTax({ grossSalary: 50000000, prepaidTax: '3,000,000' });
+  const some = yearEndTax({ grossSalary: 50000000, prepaidTax: '3,000,000', hometownDonation: 1000000 });
+  assert.strictEqual(some.determinedTax, none.determinedTax - 250909);
+  assert.strictEqual(some.refund, none.refund + 250909);
+  assert.strictEqual(some.refundWithLocal - none.refundWithLocal, 276000, '지방소득세 10%까지 함께 늘어난다');
+});
+
+test('입력이 없거나 0원이면 공제 0원 (기존 계산 결과 유지)', () => {
+  const r = yearEndTax({ grossSalary: 50000000, prepaidTax: 0, hometownDonation: 0 });
+  assert.strictEqual(r.credits.hometown, 0);
+  assert.strictEqual(r.hometown.amount, 0);
+  const legacy = yearEndTax({ grossSalary: 50000000, prepaidTax: 0 });
+  assert.strictEqual(legacy.credits.hometown, 0);
+});
+
+/* ------------------------------------------------------------------
+ * ⑦ 결정세액 0원과 기납부세액·환급액 (FAQ 오류 수정 근거)
+ *  결정세액이 0원이면 미리 낸 소득세 전액을 돌려받는다.
+ *  세액공제는 산출세액을 한도로 하므로 결정세액이 음수가 되지 않는다.
+ * ------------------------------------------------------------------ */
+group('⑦ 결정세액 0원이면 기납부세액을 돌려받는다');
+
+test('기납부 20만원·결정세액 0원 → 소득세 200,000원, 지방세 포함 220,000원 환급', () => {
+  const r = yearEndTax({
+    grossSalary: 30000000,
+    prepaidTax: 200000,
+    pensionSavings: 9000000,
+    dependents: 3,
+    childrenTaxCredit: 2,
+    insurancePremium: 1000000,
+    medical: 3000000,
+    hometownDonation: 1000000
+  });
+  assert.strictEqual(r.determinedTax, 0);
+  assert.strictEqual(r.prepaid, 200000);
+  assert.strictEqual(r.refund, 200000, '결정세액이 0원이므로 기납부세액 전액');
+  assert.strictEqual(r.refundWithLocal, 220000, '지방소득세 10% 포함');
+});
+
+test('기납부가 0원이면 결정세액 0원일 때 환급도 0원', () => {
+  const r = yearEndTax({
+    grossSalary: 30000000,
+    prepaidTax: 0,
+    pensionSavings: 9000000,
+    dependents: 3,
+    childrenTaxCredit: 2,
+    insurancePremium: 1000000,
+    medical: 3000000,
+    hometownDonation: 1000000
+  });
+  assert.strictEqual(r.determinedTax, 0);
+  assert.strictEqual(r.refund, 0);
+  assert.strictEqual(r.refundWithLocal, 0);
+});
+
+test('공제가 산출세액을 넘어도 결정세액은 음수가 되지 않는다', () => {
+  const r = yearEndTax({ grossSalary: 30000000, prepaidTax: 0, pensionSavings: 9000000, hometownDonation: 2000000 });
+  assert.strictEqual(r.determinedTax, 0);
+  assert.ok(r.credits.total >= r.calculatedTax, '공제 합계가 산출세액보다 크다');
+  assert.strictEqual(r.refund, 0);
+});
+
 /* ------------------------------------------------------------------ */
 console.log('\n' + (failed === 0 ? 'PASS' : 'FAIL') + ' — ' + passed + '개 통과, ' + failed + '개 실패');
 if (failed > 0) {

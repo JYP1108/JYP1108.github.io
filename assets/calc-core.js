@@ -13,6 +13,9 @@
  *  - 교육비 세액공제(소득세법 제59조의4 제3항): 취학 전·초·중·고 1명당 연 300만원, 대학생 1명당 연 900만원,
  *    납입액의 15%. 한도는 사람별이므로 자녀별 금액을 받아 각각 적용한다(합계에 한도를 곱하지 않는다).
  *  - 연금계좌 세액공제(소득세법 제59조의3): 연금저축 600만원 + IRP 합산 900만원 한도, 15%/12%
+ *  - 고향사랑기부금 세액공제(조세특례제한법 제58조, 2026년 1월 1일 이후 기부분):
+ *    10만원 이하 100/110, 10만원 초과 20만원 이하 40%, 20만원 초과 2,000만원 이하 15%
+ *    (특별재난지역 30%). 지방소득세 10%를 더하면 100%/44%/16.5%. 상한 2,000만원.
  *  - 의료비 세액공제(소득세법 제59조의4 제2항): 일반 15%(연 700만원 한도), 본인·65세 이상·장애인 15%,
  *    미숙아·선천성이상아 20%, 난임시술비 30%. 총급여 3% 문턱은 일반 의료비부터 차감
  *  - 원천징수액(기납부세액): 빈칸일 때만 추정, 0을 넣으면 0원으로 계산
@@ -244,6 +247,14 @@
     educationCollegeLimit: 9000000,
     educationRate: 0.15,
     insuranceLimit: 1000000,
+    // 고향사랑기부금(조세특례제한법 제58조)은 일반 기부금과 계산식이 달라 따로 둔다.
+    hometownAnnualLimit: 20000000,
+    hometownFirstLimit: 100000,
+    hometownFirstRate: 100 / 110,
+    hometownSecondLimit: 200000,
+    hometownSecondRate: 0.4,
+    hometownThirdRate: 0.15,
+    hometownThirdRateDisaster: 0.3,
     insuranceRate: 0.12,
     pensionLimit: 9000000,
     pensionSavingsLimit: 6000000,
@@ -428,6 +439,52 @@
     };
   }
 
+  /*
+   * 고향사랑기부금 세액공제 (조세특례제한법 제58조, 2026년 1월 1일 이후 기부분)
+   *  1호  10만원 이하            : 기부금 × 100/110
+   *  2호  10만원 초과 20만원 이하  : 10만원 × 100/110 + (기부금 − 10만원) × 40%
+   *  3호  20만원 초과 2,000만원 이하: 위 10만원·10만원분 + (기부금 − 20만원) × 15%
+   *       (특별재난지역 선포일부터 3개월 내 기부는 그 구간 30%, 시행령 제53조의2)
+   *
+   *  여기서 나오는 금액은 모두 '소득세' 세액공제액이다. 소득세가 줄면 그 10%인
+   *  지방소득세도 함께 줄어들므로(지방세특례제한법 제167조의2), 10만원 이하는
+   *  지방세를 더하면 100%, 40% 구간은 44%, 15% 구간은 16.5%가 된다.
+   *  이 계산기는 환급액을 지방소득세까지 곱해 보여 주므로(refundWithLocal),
+   *  여기서는 소득세분만 계산하고 creditWithLocal에 참고값을 담는다.
+   *
+   *  같은 칸에 일반 기부금(소득세법 제59조의4 제4항, 15%/30%)으로 넣으면
+   *  10만원짜리 기부가 1만 5,000원으로 계산된다. 그래서 입력칸을 따로 받는다.
+   *  공제는 그해 종합소득산출세액을 한도로 하고(제58조 제2항), 한도를 넘는
+   *  기부금은 일반 기부금으로 다시 공제받을 수 없다(같은 조 제3항).
+   */
+  function hometownDonationCredit(opts) {
+    var o = opts && typeof opts === 'object' ? opts : { amount: opts };
+    var amount = Math.max(0, toNumber(o.amount));
+    var disaster = !!o.disaster;
+    var eligible = Math.min(amount, TAX.hometownAnnualLimit);
+    var first = Math.min(eligible, TAX.hometownFirstLimit);
+    var second = Math.max(0, Math.min(eligible, TAX.hometownSecondLimit) - TAX.hometownFirstLimit);
+    var third = Math.max(0, eligible - TAX.hometownSecondLimit);
+    var thirdRate = disaster ? TAX.hometownThirdRateDisaster : TAX.hometownThirdRate;
+
+    var creditFirst = first * TAX.hometownFirstRate;
+    var creditSecond = second * TAX.hometownSecondRate;
+    var creditThird = third * thirdRate;
+    var credit = creditFirst + creditSecond + creditThird;
+
+    return {
+      amount: amount,
+      eligible: eligible,
+      overLimit: amount - eligible,
+      disaster: disaster,
+      first: { amount: first, rate: TAX.hometownFirstRate, credit: creditFirst },
+      second: { amount: second, rate: TAX.hometownSecondRate, credit: creditSecond },
+      third: { amount: third, rate: thirdRate, credit: creditThird },
+      credit: credit,
+      creditWithLocal: credit * (1 + RATES.localTaxRate)
+    };
+  }
+
   function yearEndTax(opts) {
     var o = opts || {};
     var gross = Math.max(0, toNumber(o.grossSalary));
@@ -477,6 +534,10 @@
       Math.min(donation, TAX.donationThreshold) * TAX.donationRate +
       Math.max(0, donation - TAX.donationThreshold) * TAX.donationRateHigh;
 
+    // 고향사랑기부금은 일반 기부금과 공제식이 달라 전용 칸(hometownDonation)으로 받는다.
+    var hometown = hometownDonationCredit({ amount: o.hometownDonation, disaster: o.hometownDonationDisaster });
+    var hometownCredit = hometown.credit;
+
     var rent = Math.max(0, toNumber(o.rent));
     var rentCredit = 0;
     var rentApplied = 0;
@@ -488,14 +549,16 @@
     var specialCreditSum = insuranceCredit + medical.credit + educationCredit + donationCredit + rentCredit;
     var childCredit = childTaxCredit(children9);
 
+    // 고향사랑기부금 공제는 특별세액공제(소득세법 제59조의4)가 아니라 조세특례제한법 제58조에
+    // 근거를 두므로, 표준세액공제를 고르는 경우에도 그대로 받는다. 두 시나리오 모두에 넣는다.
     // 시나리오 A: 특별소득공제(건강보험료 등)와 특별세액공제를 모두 받는 경우
-    var creditA = specialCreditSum + pensionCredit + childCredit + workTaxCredit(calculatedTax, gross);
+    var creditA = specialCreditSum + pensionCredit + childCredit + hometownCredit + workTaxCredit(calculatedTax, gross);
     var decisionA = Math.max(0, calculatedTax - creditA);
 
     // 시나리오 B: 표준세액공제(13만원)만 받는 경우 (건강보험료 공제·특별세액공제·월세 공제 포기)
     var taxBaseB = Math.max(0, gross - (earnedDeduction + personal + nationalPension + card.deduction));
     var calculatedB = progressiveTax(taxBaseB);
-    var creditB = TAX.standardCredit + pensionCredit + childCredit + workTaxCredit(calculatedB, gross);
+    var creditB = TAX.standardCredit + pensionCredit + childCredit + hometownCredit + workTaxCredit(calculatedB, gross);
     var decisionB = Math.max(0, calculatedB - creditB);
 
     var useStandard = decisionB < decisionA - 1;
@@ -521,6 +584,7 @@
       card: card,
       medical: medical,
       education: education,
+      hometown: hometown,
       incomeDeduction: {
         earned: Math.round(earnedDeduction),
         personal: personal,
@@ -538,6 +602,7 @@
         medical: Math.round(medical.credit),
         education: Math.round(educationCredit),
         donation: Math.round(donationCredit),
+        hometown: Math.round(hometownCredit),
         rent: Math.round(rentCredit),
         rentApplied: Math.round(rentApplied),
         child: childCredit,
@@ -750,6 +815,7 @@
     cardDeduction: cardDeduction,
     medicalCredit: medicalCredit,
     educationExpense: educationExpense,
+    hometownDonationCredit: hometownDonationCredit,
     yearEndTax: yearEndTax,
     benefitDays: benefitDays,
     unemployment: unemployment,
