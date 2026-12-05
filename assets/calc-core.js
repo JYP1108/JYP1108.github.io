@@ -19,6 +19,9 @@
  *  - 의료비 세액공제(소득세법 제59조의4 제2항): 일반 15%(연 700만원 한도), 본인·65세 이상·장애인 15%,
  *    미숙아·선천성이상아 20%, 난임시술비 30%. 총급여 3% 문턱은 일반 의료비부터 차감
  *  - 원천징수액(기납부세액): 빈칸일 때만 추정, 0을 넣으면 0원으로 계산
+ *  - 자동차세(지방세법 제127조·제128조·제150조·제151조, 시행령 제122조): 비영업용 승용 cc당
+ *    80원(1,000cc 이하)·140원(1,600cc 이하)·200원(1,600cc 초과), 차령 3년차부터 5%씩 최대 50%,
+ *    비영업용 승용에만 지방교육세 30%, 전기·수소 승용은 연 10만원 정액
  */
 (function (global) {
   'use strict';
@@ -796,10 +799,187 @@
     };
   }
 
+  /* ---------------------------------------------------------------- *
+   * 7. 자동차세 (지방세법 제127조·제128조·제150조·제151조, 2026년 현행)
+   * ---------------------------------------------------------------- */
+
+  var CAR = {
+    // 제127조제1항제1호: 배기량 구간별 시시당 세액.
+    // 소득세처럼 구간을 쌓는 누진이 아니라, 해당 배기량이 속한 구간의 단가를 배기량 전체에 곱한다.
+    // 그래서 1,600cc와 1,601cc 사이에서 연세액이 96,200원 벌어진다.
+    passengerRates: [
+      { max: 1000, rate: 80 },
+      { max: 1600, rate: 140 },
+      { max: Infinity, rate: 200 }
+    ],
+    // 제127조제1항제3호: 그 밖의 승용자동차(시행령 제123조제2호 전기·태양열·알코올 이용 차) 비영업용 연세액
+    otherPassenger: 100000,
+    // 제127조제1항제4호: 승합자동차 비영업용(일반버스). 소형은 승차정원 15명 이하, 대형은 16명 이상
+    van: { small: 65000, large: 115000 },
+    // 제127조제1항제5호: 화물자동차 비영업용 적재정량 구간별 연세액
+    truck: [
+      { max: 1000, tax: 28500 },
+      { max: 2000, tax: 34500 },
+      { max: 3000, tax: 48000 },
+      { max: 4000, tax: 63000 },
+      { max: 5000, tax: 79500 },
+      { max: 8000, tax: 130500 },
+      { max: 10000, tax: 157500 }
+    ],
+    truckAddPer10t: 30000, // 적재정량 1만kg 초과분 1만kg마다 비영업용 3만원 가산
+    // 제127조제1항제2호: 차령 3년 이상이면 1년마다 5%, 12년을 넘으면 12년으로 보고 최대 50%
+    ageStart: 3,
+    ageStep: 0.05,
+    ageMax: 12,
+    ageCap: 0.5,
+    // 제150조제7호·제151조제1항제7호: 비영업용 승용자동차(제127조제1항제1호·제3호)에만 세액의 30%
+    education: 0.3,
+    // 제128조제4항: 연세액(본세) 10만원 이하이면 제1기분에 전액 부과·징수할 수 있다
+    lumpSumLimit: 100000
+  };
+
+  function carTaxRate(cc) {
+    var v = Math.max(0, Math.floor(toNumber(cc)));
+    for (var i = 0; i < CAR.passengerRates.length; i++) {
+      if (v <= CAR.passengerRates[i].max) return CAR.passengerRates[i].rate;
+    }
+    return CAR.passengerRates[CAR.passengerRates.length - 1].rate;
+  }
+
+  function truckTax(payloadKg) {
+    var kg = Math.max(0, toNumber(payloadKg));
+    var base = CAR.truck[CAR.truck.length - 1].tax;
+    for (var i = 0; i < CAR.truck.length; i++) {
+      if (kg <= CAR.truck[i].max) {
+        base = CAR.truck[i].tax;
+        break;
+      }
+    }
+    var over = kg > 10000 ? Math.ceil((kg - 10000) / 10000) : 0;
+    return base + over * CAR.truckAddPer10t;
+  }
+
+  /*
+   * 차령 (지방세법 시행령 제122조제2항, 자동차관리법 시행령 제3조)
+   *  차령기산일은 제작연도에 등록한 차는 최초 신규등록일, 제작연도에 등록하지 않은 차는 제작연도 말일이다.
+   *  여기서는 입력받은 최초 등록 연월을 기산일로 본다.
+   *   - 기산일이 1월~6월: 1·2기분 모두 차령 = 과세연도 - 기산연도 + 1
+   *   - 기산일이 7월~12월: 제1기분 = 과세연도 - 기산연도, 제2기분 = 과세연도 - 기산연도 + 1
+   *  같은 해에 산 차라도 하반기 등록이면 1기분 경감이 한 해 늦다.
+   */
+  function carAge(regYear, regMonth, taxYear, period) {
+    var y = Math.floor(toNumber(regYear));
+    var m = Math.floor(toNumber(regMonth));
+    var year = Math.floor(toNumber(taxYear)) || YEAR;
+    if (!m) m = 1;
+    m = clamp(m, 1, 12);
+    if (y <= 0) return 1;
+    var age = m <= 6 ? year - y + 1 : period === 2 ? year - y + 1 : year - y;
+    return Math.max(1, age);
+  }
+
+  /*
+   * 자동차세 (2026년, 비영업용 / 표준세율 기준)
+   *
+   * 계산 순서
+   *  ① 연세액(A)  승용: 배기량 × 시시당 세액 / 전기·수소: 100,000원 / 승합·화물: 구간 정액
+   *  ② 기분세액   차령 3년 이상이면 A/2 - (A/2 × 5/100)(n-2). 1·2기분을 따로 계산한다.
+   *  ③ 지방교육세 비영업용 승용만 기분 자동차세의 30%
+   *  ④ 끝수       10원 미만은 버린다(지방세기본법 제59조가 준용하는 국고금 관리법 제47조).
+   *               자동차세와 지방교육세를 각각 버리며, 교육세는 버린 뒤의 자동차세에 30%를 곱해 구한다.
+   *
+   * 차령 경감은 제127조제1항제1호(배기량 기준 비영업용 승용)에만 적용된다.
+   * 전기·수소차(제3호)와 승합·화물에는 차령 경감이 없고, 지방교육세도 비영업용 승용에만 붙는다.
+   *
+   * 지방자치단체는 조례로 자동차세를 표준세율의 50%까지, 지방교육세를 표준세율의 50% 범위에서
+   * 가감할 수 있으므로(제127조제3항, 제151조제2항) 결과는 표준세율 기준 예상액이다.
+   */
+  function carTax(opts) {
+    var o = opts || {};
+    var year = Math.floor(toNumber(o.year)) || YEAR;
+    var kind = o.kind === 'van' || o.kind === 'truck' ? o.kind : 'passenger';
+    var fuel = o.fuel === 'electric' || o.fuel === 'hydrogen' ? o.fuel : 'gasoline';
+    var cc = Math.max(0, Math.floor(toNumber(o.cc)));
+    var rate = 0;
+    var baseAnnual = 0;
+    var fixed = false; // 차령 경감 대상이 아닌 차(전기·수소, 승합, 화물)
+    var educationApplies = false;
+    var label = '';
+
+    if (kind === 'van') {
+      var large = o.vanSize === 'large';
+      baseAnnual = large ? CAR.van.large : CAR.van.small;
+      fixed = true;
+      label = large ? '승합자동차(대형 일반버스)' : '승합자동차(소형 일반버스)';
+    } else if (kind === 'truck') {
+      baseAnnual = truckTax(o.payloadKg);
+      fixed = true;
+      label = '화물자동차(적재정량 ' + Math.round(Math.max(0, toNumber(o.payloadKg))).toLocaleString('ko-KR') + 'kg)';
+    } else if (fuel !== 'gasoline') {
+      baseAnnual = CAR.otherPassenger;
+      fixed = true;
+      educationApplies = true;
+      label = fuel === 'hydrogen' ? '수소전기 승용자동차' : '전기 승용자동차';
+    } else {
+      rate = carTaxRate(cc);
+      baseAnnual = cc * rate;
+      educationApplies = true;
+      label = '비영업용 승용자동차';
+    }
+
+    var periods = [1, 2].map(function (period) {
+      var age = fixed ? null : carAge(o.regYear, o.regMonth, year, period);
+      var half = baseAnnual / 2;
+      var discountRate = 0;
+      if (!fixed && age !== null && age >= CAR.ageStart) {
+        var n = Math.min(age, CAR.ageMax);
+        // 0.15000000000000002 같은 부동소수 오차를 없앤다
+        discountRate = Math.round(Math.min((n - 2) * CAR.ageStep, CAR.ageCap) * 10000) / 10000;
+      }
+      var tax = floor10(half - half * discountRate);
+      var education = educationApplies ? floor10(tax * CAR.education) : 0;
+      return {
+        period: period,
+        months: period === 1 ? '1월~6월' : '7월~12월',
+        due: period === 1 ? '6월 16일~6월 30일' : '12월 16일~12월 31일',
+        age: age,
+        discountRate: discountRate,
+        half: Math.round(half),
+        tax: tax,
+        education: education,
+        total: tax + education
+      };
+    });
+
+    return {
+      year: year,
+      kind: kind,
+      fuel: fuel,
+      cc: cc,
+      rate: rate,
+      label: label,
+      baseAnnual: baseAnnual,
+      fixed: fixed,
+      educationApplies: educationApplies,
+      periods: periods,
+      first: periods[0],
+      second: periods[1],
+      annualTax: periods[0].tax + periods[1].tax,
+      annualEducation: periods[0].education + periods[1].education,
+      annualTotal: periods[0].total + periods[1].total,
+      juneLumpSum: baseAnnual <= CAR.lumpSumLimit
+    };
+  }
+
   var LifeCalc = {
     YEAR: YEAR,
     RATES: RATES,
     TAX: TAX,
+    CAR: CAR,
+    carTax: carTax,
+    carTaxRate: carTaxRate,
+    carAge: carAge,
+    truckTax: truckTax,
     TAX_BRACKETS: TAX_BRACKETS,
     UNEMPLOYMENT: UNEMPLOYMENT,
     CARD: CARD,
