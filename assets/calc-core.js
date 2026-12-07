@@ -860,21 +860,32 @@
   }
 
   /*
-   * 차령 (지방세법 시행령 제122조제2항, 자동차관리법 시행령 제3조)
-   *  차령기산일은 제작연도에 등록한 차는 최초 신규등록일, 제작연도에 등록하지 않은 차는 제작연도 말일이다.
-   *  여기서는 입력받은 최초 등록 연월을 기산일로 본다.
+   * 차령기산일 (자동차관리법 시행령 제3조)
+   *  1. 제작연도에 등록한 자동차: 최초의 신규등록일
+   *  2. 제작연도에 등록하지 않은 자동차: 제작연도의 말일(12월 31일)
+   *  수입차나 재고차처럼 제작연도가 지난 뒤에 등록한 차는 기산일이 제작연도 말일이라
+   *  같은 해에 등록해도 차령이 1년(그 이상) 길어진다.
+   *  제작연도를 넣지 않으면 최초 등록연도에 등록한 차로 본다(가장 흔한 경우).
+   */
+  function carBaseDate(regYear, regMonth, madeYear) {
+    var y = Math.floor(toNumber(regYear));
+    var m = clamp(Math.floor(toNumber(regMonth)) || 1, 1, 12);
+    var made = Math.floor(toNumber(madeYear));
+    if (made > 0 && made < y) return { year: made, month: 12, reason: 'made' };
+    return { year: y, month: m, reason: 'reg' };
+  }
+
+  /*
+   * 차령 (지방세법 시행령 제122조제2항)
    *   - 기산일이 1월~6월: 1·2기분 모두 차령 = 과세연도 - 기산연도 + 1
    *   - 기산일이 7월~12월: 제1기분 = 과세연도 - 기산연도, 제2기분 = 과세연도 - 기산연도 + 1
    *  같은 해에 산 차라도 하반기 등록이면 1기분 경감이 한 해 늦다.
    */
-  function carAge(regYear, regMonth, taxYear, period) {
-    var y = Math.floor(toNumber(regYear));
-    var m = Math.floor(toNumber(regMonth));
+  function carAge(regYear, regMonth, taxYear, period, madeYear) {
+    var base = carBaseDate(regYear, regMonth, madeYear);
     var year = Math.floor(toNumber(taxYear)) || YEAR;
-    if (!m) m = 1;
-    m = clamp(m, 1, 12);
-    if (y <= 0) return 1;
-    var age = m <= 6 ? year - y + 1 : period === 2 ? year - y + 1 : year - y;
+    if (base.year <= 0) return 1;
+    var age = base.month <= 6 ? year - base.year + 1 : period === 2 ? year - base.year + 1 : year - base.year;
     return Math.max(1, age);
   }
 
@@ -927,8 +938,10 @@
       label = '비영업용 승용자동차';
     }
 
+    var ageBase = fixed ? null : carBaseDate(o.regYear, o.regMonth, o.madeYear);
+
     var periods = [1, 2].map(function (period) {
-      var age = fixed ? null : carAge(o.regYear, o.regMonth, year, period);
+      var age = fixed ? null : carAge(o.regYear, o.regMonth, year, period, o.madeYear);
       var half = baseAnnual / 2;
       var discountRate = 0;
       if (!fixed && age !== null && age >= CAR.ageStart) {
@@ -960,6 +973,7 @@
       label: label,
       baseAnnual: baseAnnual,
       fixed: fixed,
+      ageBase: ageBase,
       educationApplies: educationApplies,
       periods: periods,
       first: periods[0],
@@ -979,6 +993,7 @@
     carTax: carTax,
     carTaxRate: carTaxRate,
     carAge: carAge,
+    carBaseDate: carBaseDate,
     truckTax: truckTax,
     TAX_BRACKETS: TAX_BRACKETS,
     UNEMPLOYMENT: UNEMPLOYMENT,

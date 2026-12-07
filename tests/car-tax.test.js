@@ -332,6 +332,61 @@ test('입력이 비어도 0원으로 계산되고 예외가 나지 않는다', f
   assert.strictEqual(r.rate, 80);
 });
 
+/* ------------------------------------------------------------------ *
+ * ⑨ 제작연도가 등록연도보다 앞선 경우 (자동차관리법 시행령 제3조)
+ * ------------------------------------------------------------------ */
+group('⑨ 제작연도·등록연도 불일치');
+
+test('2,000cc · 2023년 제작 · 2024년 1월 등록: 1기분 247,000원 / 2기분 234,000원', function () {
+  const r = carTax({ cc: 2000, regYear: 2024, regMonth: 1, madeYear: 2023, year: 2026 });
+  assert.strictEqual(r.baseAnnual, 400000);
+  assert.deepStrictEqual(r.ageBase, { year: 2023, month: 12, reason: 'made' });
+  assert.strictEqual(r.first.age, 3);   // 2026 - 2023
+  assert.strictEqual(r.first.discountRate, 0.05);
+  assert.strictEqual(r.first.total, 247000);
+  assert.strictEqual(r.second.age, 4);  // 2026 - 2023 + 1
+  assert.strictEqual(r.second.discountRate, 0.1);
+  assert.strictEqual(r.second.total, 234000);
+});
+
+test('같은 2,000cc라도 제작연도를 비우면 종전처럼 2기분 247,000원', function () {
+  const r = carTax({ cc: 2000, regYear: 2024, regMonth: 1, year: 2026 });
+  assert.strictEqual(r.ageBase.reason, 'reg');
+  assert.strictEqual(r.second.age, 3);
+  assert.strictEqual(r.second.total, 247000);
+});
+
+test('제작연도와 등록연도가 같으면 최초등록일이 기산일이다', function () {
+  const same = carTax({ cc: 1998, regYear: 2022, regMonth: 3, madeYear: 2022, year: 2026 });
+  const blank = carTax({ cc: 1998, regYear: 2022, regMonth: 3, year: 2026 });
+  assert.deepStrictEqual(same.ageBase, { year: 2022, month: 3, reason: 'reg' });
+  assert.strictEqual(same.annualTotal, blank.annualTotal);
+});
+
+test('제작연도가 앞설 때 12월 등록 차량과 같은 차령이 나온다', function () {
+  const madeFirst = carTax({ cc: 1998, regYear: 2024, regMonth: 5, madeYear: 2023, year: 2026 });
+  const decReg = carTax({ cc: 1998, regYear: 2023, regMonth: 12, year: 2026 });
+  assert.strictEqual(madeFirst.first.total, decReg.first.total);
+  assert.strictEqual(madeFirst.second.total, decReg.second.total);
+});
+
+test('등록연도보다 뒤인 제작연도는 무시한다', function () {
+  const r = carTax({ cc: 1998, regYear: 2022, regMonth: 3, madeYear: 2025, year: 2026 });
+  assert.strictEqual(r.ageBase.reason, 'reg');
+  assert.strictEqual(r.ageBase.year, 2022);
+});
+
+test('제작연도를 넣어도 차령 12년 상한과 1~2년차 무경감은 그대로다', function () {
+  const capped = carTax({ cc: 1998, regYear: 2020, regMonth: 2, madeYear: 2005, year: 2026 });
+  assert.strictEqual(capped.first.age, 21);
+  assert.strictEqual(capped.second.age, 22);
+  assert.strictEqual(capped.first.discountRate, 0.5);
+  assert.strictEqual(capped.second.discountRate, 0.5);
+  const young = carTax({ cc: 1998, regYear: 2025, regMonth: 2, madeYear: 2024, year: 2026 });
+  assert.strictEqual(young.first.age, 2);
+  assert.strictEqual(young.first.discountRate, 0);
+});
+
 /* ------------------------------------------------------------------ */
 console.log('\n결과: ' + passed + ' 통과, ' + failed + ' 실패');
 if (failed > 0) {
