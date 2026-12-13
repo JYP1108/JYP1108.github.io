@@ -185,6 +185,7 @@
         </dl>
       </div>
       <p class="caption" id="lumpNote" style="margin-top:14px" hidden></p>
+      <p class="caption" id="prorateNote" style="margin-top:10px"></p>
       <p class="caption" style="margin-top:10px">표준세율 기준 예상액입니다. 지자체 조례·감면에 따라 고지서 금액과 다를 수 있습니다.</p>
     </aside>
   </div>
@@ -227,7 +228,7 @@
         <tbody>
           <tr><td>1,000cc 이하</td><td>80원</td><td>1,000cc 기준 80,000원</td><td>104,000원</td></tr>
           <tr><td>1,001cc~1,600cc</td><td>140원</td><td>1,600cc 기준 224,000원</td><td>291,200원</td></tr>
-          <tr><td>1,601cc 초과</td><td>200원</td><td>2,000cc 기준 400,000원</td><td>520,000원</td></tr>
+          <tr><td>1,600cc 초과<br>(1,601cc 이상)</td><td>200원</td><td>2,000cc 기준 400,000원</td><td>520,000원</td></tr>
           <tr><td>전기·수소 승용</td><td>정액</td><td>100,000원</td><td>130,000원</td></tr>
         </tbody>
       </table>
@@ -335,6 +336,7 @@
       <li>지방세법 제127조 제1항 제2호 — 차령 3년 이상 기분세액 = A/2 − (A/2 × 5/100)(n−2), n은 12년 초과 시 12년</li>
       <li>지방세법 제127조 제3항 — 지자체가 조례로 표준세율의 100분의 50까지 초과 가능</li>
       <li>지방세법 제128조 — 제1기분 6월 16~30일, 제2기분 12월 16~31일, 연세액 10만원 이하 6월 일괄 부과(제4항), 연납 공제(제3항)</li>
+      <li>지방세법 제130조 제1항·시행령 제126조 — 신규등록·말소등록한 날이 속하는 기분의 세액은 그 날부터 기분 말일까지 일할계산(기본통칙 130-1: 신규등록일부터 사용일수 계산)</li>
       <li>지방세법 시행령 제122조 제2항 — 차령 계산(기산일이 1~6월이면 두 기분 동일, 7~12월이면 1기분은 1년 적음)</li>
       <li>자동차관리법 시행령 제3조 — 차령기산일(제작연도 등록 차는 최초 신규등록일, 아니면 제작연도 말일)</li>
       <li>지방세법 제150조 제7호·제151조 제1항 제7호 — 비영업용 승용자동차에만 자동차세액의 100분의 30을 지방교육세로 부과</li>
@@ -450,6 +452,16 @@
       lump.hidden = false;
     } else {
       lump.hidden = true;
+    }
+
+    // 일할계산 제한 안내: 올해 신규등록 차는 등록일부터 기분 말일까지만 부과된다(지방세법 제130조제1항).
+    var prorate = document.getElementById('prorateNote');
+    var regYearNum = Math.floor(UI.value('regYear'));
+    var regMonthNum = Math.floor(UI.value('regMonth'));
+    if (regYearNum === YEAR && regMonthNum >= 1) {
+      prorate.textContent = '이 차는 ' + YEAR + '년 ' + regMonthNum + '월에 신규등록했다면 2기분은 등록일부터 12월 31일까지 쓴 날수만큼만 일할계산되어 고지액이 위 금액보다 적습니다(지방세법 제130조제1항, 시행령 제126조).';
+    } else {
+      prorate.textContent = '1월 1일부터 12월 31일까지 보유한 차 기준입니다. 올해 신규등록·이전등록한 차는 등록일부터 기분 말일까지 일할계산되어 고지액이 위 금액과 다릅니다(지방세법 제130조제1항).';
     }
 
     // 계산 근거 표

@@ -120,7 +120,42 @@ pages.forEach(function (rel) {
   d.getElementById('form').dispatchEvent(new w.Event('input', { bubbles: true }));
   check('1,598cc 2024-10 → 2기분 138,130원', txt('secondBig').replace(/[^0-9]/g, '') === '138130', txt('secondBig'));
   check('차령 2년 / 3년 표시', txt('oAge').indexOf('2년 / 3년') >= 0, txt('oAge'));
+  check('세율표 마지막 구간은 1,600cc 초과', d.body.textContent.indexOf('1,600cc 초과') >= 0, '1,600cc 초과 없음');
+  check('세율표에 1,601cc 초과 표기는 없다', d.body.textContent.indexOf('1,601cc 초과') < 0, '1,601cc 초과 남음');
+  check('2024년 등록 차 일할계산 안내', txt('prorateNote').indexOf('1월 1일부터 12월 31일까지 보유한 차 기준') >= 0, txt('prorateNote'));
 
+  // 올해(2026년) 신규등록 차 → 일할계산 문구가 등록 월을 짚어 준다
+  d.getElementById('regYear').value = '2026';
+  d.getElementById('regMonth').value = '11';
+  d.getElementById('form').dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('2026년 11월 등록 차 일할계산 안내', txt('prorateNote').indexOf('2026년 11월에 신규등록') >= 0, txt('prorateNote'));
+
+  errors.forEach(function (e) { console.log('  ✗ script error: ' + e); fail++; });
+  dom.window.close();
+})();
+
+// 연말정산 페이지 상세 검사 (국민연금 소득공제 구간)
+(function () {
+  const { dom, errors } = load('calc/tax-refund/index.html');
+  const w = dom.window;
+  const d = w.document;
+  const txt = (id) => (d.getElementById(id) || {}).textContent || '';
+
+  function check(name, cond, extra) {
+    if (cond) { console.log('  ✓ ' + name); }
+    else { console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); fail++; }
+  }
+
+  console.log('\n연말정산 페이지');
+  d.getElementById('gross').value = '100000000';
+  d.getElementById('form').dispatchEvent(new w.Event('input', { bubbles: true }));
+  const np = txt('nationalPensionDetail');
+  check('연봉 1억 국민연금 공제 3,693,600원', np.replace(/[^0-9]/g, '').indexOf('3693600') >= 0, np);
+  check('1~6월 상한 6,370,000원 표시', np.indexOf('6,370,000') >= 0, np);
+  check('7~12월 상한 6,590,000원 표시', np.indexOf('6,590,000') >= 0, np);
+  check('상반기 금액 1,815,450원', np.indexOf('1,815,450') >= 0, np);
+  check('하반기 금액 1,878,150원', np.indexOf('1,878,150') >= 0, np);
+  check('구 값 3,756,300원은 사라졌다', np.indexOf('3,756,300') < 0, np);
   errors.forEach(function (e) { console.log('  ✗ script error: ' + e); fail++; });
   dom.window.close();
 })();
