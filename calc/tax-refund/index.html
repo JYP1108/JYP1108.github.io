@@ -210,6 +210,7 @@
         </dl>
       </div>
       <p class="caption" id="cardDetail" style="margin-top:14px"></p>
+      <p class="caption" id="nationalPensionDetail" style="margin-top:6px"></p>
       <p class="caption" id="pensionDetail" style="margin-top:6px"></p>
       <p class="caption" id="medicalDetail" style="margin-top:6px"></p>
       <p class="caption" id="educationDetail" style="margin-top:6px"></p>
@@ -307,6 +308,7 @@
     <ul class="sources">
       <li>소득세법 제47조·제50조·제55조·제59조·제59조의2·제59조의4 (2026년 시행). 자녀세액공제 연령기준은 같은 법 부칙(법률 제21548호) 제2조제2항·제3항 적용</li>
       <li>조세특례제한법 제126조의2 (신용카드 등 사용금액에 대한 소득공제), 제95조의2 (월세액 세액공제)</li>
+      <li>소득세법 제51조제1항제1호 (국민연금 소득공제)와 국민연금공단 기준소득월액 상·하한 고시 — 1~6월 40만~637만원(2025.7.~2026.6.), 7~12월 41만~659만원(2026.7.~2027.6.)</li>
       <li>조세특례제한법 제58조 (고향사랑기부금), 소득세법 시행령 제118조의4 (보험료)</li>
       <li>「고향사랑 기부금에 관한 법률」(1인당 연간 2,000만원 상한), 지방세특례제한법 제167조의2 (고향사랑기부금 지방소득세 10%)</li>
       <li>국세청 연말정산 종합 안내 (특별세액공제 항목별 한도)</li>
@@ -507,6 +509,25 @@
       + (r.card.children > 0 ? '(자녀 ' + r.card.children + '명 반영)' : '')
       + ', 추가한도 ' + UI.num(r.card.addLimit) + '원.';
     document.getElementById('cardDetail').textContent = d;
+
+    // 국민연금 소득공제: 기준소득월액 상·하한이 7월 1일에 바뀌므로 상반기·하반기를 따로 밝힌다.
+    var np = r.incomeDeduction.pension;
+    var npText;
+    if (np.total <= 0) {
+      npText = '총급여가 0원이라 국민연금 소득공제가 없습니다.';
+    } else {
+      var npHalves = [];
+      for (var hi = 0; hi < np.halves.length; hi++) {
+        var nh = np.halves[hi];
+        var capped = nh.base >= nh.max ? '상한 ' + UI.num(nh.max) + '원'
+          : (nh.base <= nh.min ? '하한 ' + UI.num(nh.min) + '원' : '');
+        npHalves.push(nh.months + ' 기준소득월액 ' + UI.num(nh.base) + '원' + (capped ? '(' + capped + ')' : '')
+          + ' × 4.75% = ' + UI.won(nh.amount));
+      }
+      npText = '국민연금 소득공제 ' + UI.won(Math.round(np.total)) + '원(근로자 부담 4.75%).'
+        + ' 기준소득월액 상·하한이 7월 1일에 바뀌어 ' + npHalves.join(', ') + '로 나누어 계산했습니다.';
+    }
+    document.getElementById('nationalPensionDetail').textContent = npText;
 
     var savings = UI.value('pensionSavings');
     var irp = UI.value('irp');

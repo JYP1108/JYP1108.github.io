@@ -505,6 +505,63 @@ test('공제가 산출세액을 넘어도 결정세액은 음수가 되지 않�
   assert.strictEqual(r.refund, 0);
 });
 
+/* ------------------------------------------------------------------ *
+ * ⑧ 국민연금 소득공제 — 기준소득월액 상·하한이 7월 1일에 바뀐다
+ *   근거: 소득세법 제51조제1항제1호(근로자 부담분 소득공제)
+ *         국민연금공단 기준소득월액 상·하한 고시
+ *           2025.7.1.~2026.6.30. 하한 40만 / 상한 637만
+ *           2026.7.1.~2027.6.30. 하한 41만 / 상한 659만
+ *   보험료율은 2026년 1월 1일부터 총 9.5%(근로자 4.75%)로 한 해 내내 같다.
+ *   ⇒ 2026년 귀속은 1~6월과 7~12월을 나눠 계산해야 한다.
+ * ------------------------------------------------------------------ */
+group('⑧ 국민연금 소득공제 (상반기 637만 · 하반기 659만)')
+
+const nationalPensionDeduction = LifeCalc.nationalPensionDeduction;
+
+test('연봉 1억: 1~6월 302,575원 + 7~12월 313,025원 = 3,693,600원', () => {
+  const p = nationalPensionDeduction(100000000);
+  assert.strictEqual(p.halves[0].base, 6370000, '1~6월 기준소득월액 상한 637만원');
+  assert.strictEqual(p.halves[0].amount, 1815450, '637만 × 4.75% × 6개월');
+  assert.strictEqual(p.halves[1].base, 6590000, '7~12월 기준소득월액 상한 659만원');
+  assert.strictEqual(p.halves[1].amount, 1878150, '659만 × 4.75% × 6개월');
+  assert.strictEqual(Math.round(p.total), 3693600);
+});
+
+test('연봉 1억: 올해 상한(659만)을 1년 내내 쓰면 62,700원 과다', () => {
+  const p = nationalPensionDeduction(100000000);
+  const wrong = 6590000 * 0.0475 * 12;
+  assert.strictEqual(Math.round(wrong - p.total), 62700, '(659만−637만) × 4.75% × 6개월');
+});
+
+test('연봉 1억의 소득공제 합계에 국민연금 3,693,600원이 들어간다', () => {
+  const r = yearEndTax({ grossSalary: 100000000 });
+  assert.strictEqual(r.incomeDeduction.nationalPension, 3693600);
+  assert.strictEqual(r.incomeDeduction.pension.halves[0].base, 6370000);
+  assert.strictEqual(r.incomeDeduction.pension.halves[1].base, 6590000);
+});
+
+test('연봉 8,000만도 상한에 걸려 연봉 1억과 같은 국민연금 공제', () => {
+  assert.strictEqual(Math.round(nationalPensionDeduction(80000000).total), 3693600);
+});
+
+test('연봉 5,000만은 상한에 걸리지 않아 두 구간이 같다 (4,166,667 × 4.75% × 12)', () => {
+  const p = nationalPensionDeduction(50000000);
+  assert.strictEqual(p.halves[0].base, 4166667);
+  assert.strictEqual(p.halves[1].base, 4166667);
+  assert.strictEqual(Math.round(p.total), 2375000);
+});
+
+test('연봉 400만: 하한도 7월에 오른다 (40만 → 41만)', () => {
+  const p = nationalPensionDeduction(4000000);
+  assert.strictEqual(p.halves[0].base, 400000, '1~6월 하한 40만원');
+  assert.strictEqual(p.halves[1].base, 410000, '7~12월 하한 41만원');
+  assert.strictEqual(Math.round(p.total), 230850, '114,000 + 116,850');
+});
+
+test('소득 0원이면 하한을 적용하지 않는다', () => {
+  assert.strictEqual(nationalPensionDeduction(0).total, 0);
+});
+
 /* ------------------------------------------------------------------ */
 console.log('\n' + (failed === 0 ? 'PASS' : 'FAIL') + ' — ' + passed + '개 통과, ' + failed + '개 실패');
 if (failed > 0) {

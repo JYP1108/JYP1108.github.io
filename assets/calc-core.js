@@ -5,7 +5,8 @@
  * 기준: 2026년 확정 법령·고시 (2026년 11월 확인)
  *  - 최저임금 시급 10,320원 / 월 209시간 2,156,880원
  *  - 구직급여 상한 68,100원, 하한 66,048원 (2026.1.1 이후 이직, 1일 8시간)
- *  - 국민연금 4.75%(2026.7~), 건강보험 3.595%, 장기요양 건보료의 13.14%, 고용보험 0.9%
+ *  - 국민연금 4.75%(2026.1~, 총 9.5%), 건강보험 3.595%, 장기요양 건보료의 13.14%, 고용보험 0.9%
+ *    기준소득월액 상·하한은 매년 7월 1일에 바뀐다(2025.7.~2026.6. 40만~637만, 2026.7.~2027.6. 41만~659만)
  *  - 소득세율 6~45%, 근로소득공제·인적공제·근로소득세액공제·자녀세액공제
  *  - 신용카드 등 소득공제: 총급여 25% 초과분, 신용 15%·체크/현금 30%·전통시장/대중교통 40%·문화체육 30%
  *    기본한도 300만원(총급여 7,000만원 초과 250만원)에 기본공제대상 자녀·손자녀(만 20세 이하) 1명당
@@ -31,6 +32,8 @@
   var RATES = {
     minimumWage: 10320,
     monthlyHours: 209,
+    // minBase·maxBase는 2026년 7월~12월 값이다. 한 해 안에서 7월 1일에 바뀌므로
+    // 연 단위 계산은 아래 PENSION_BASE의 두 구간을 나눠 쓴다.
     pension: { employee: 0.0475, minBase: 410000, maxBase: 6590000 },
     health: { employee: 0.03595 },
     ltc: { ofHealth: 0.1314 },
@@ -48,6 +51,13 @@
     { limit: 500000000, rate: 0.4, deduction: 25940000 },
     { limit: 1000000000, rate: 0.42, deduction: 35940000 },
     { limit: Infinity, rate: 0.45, deduction: 65940000 }
+  ];
+
+  // 국민연금 기준소득월액 상·하한 (국민연금공단 고시, 매년 7월 1일부터 다음 해 6월 30일까지 적용)
+  //  2026년 귀속 연말정산은 같은 해 7월 1일에 상한이 바뀌므로 상반기·하반기를 나눠 계산해야 한다.
+  var PENSION_BASE = [
+    { fromMonth: 1, toMonth: 6, min: 400000, max: 6370000, period: '2025.7.~2026.6.' },
+    { fromMonth: 7, toMonth: 12, min: 410000, max: 6590000, period: '2026.7.~2027.6.' }
   ];
 
   var UNEMPLOYMENT = {
@@ -488,6 +498,44 @@
     };
   }
 
+  /*
+   * 국민연금 소득공제(근로자 부담분) 추정 — 소득세법 제51조제1항제1호
+   *   연금보험료 가운데 근로자가 부담한 금액을 소득공제한다(사용자 부담분 제외).
+   *   기준소득월액 상·하한은 7월 1일에 바뀌므로 1~6월과 7~12월을 나눠 더한다.
+   *   2026년 귀속: 1~6월 40만~637만원(2025.7. 고시), 7~12월 41만~659만원(2026.7. 고시).
+   *   보험료율은 2026년 1월 1일부터 연 9.5%, 근로자 부담 4.75%로 한 해 내내 같다.
+   *   올해 상한(659만원)을 1~6월에도 쓰면 고소득자의 소득공제가 실제보다 커진다.
+   */
+  function nationalPensionDeduction(grossSalary) {
+    var gross = Math.max(0, toNumber(grossSalary));
+    var monthly = gross / 12;
+    var halves = [];
+    var total = 0;
+    for (var i = 0; i < PENSION_BASE.length; i++) {
+      var p = PENSION_BASE[i];
+      var monthCount = p.toMonth - p.fromMonth + 1;
+      // 소득이 없으면 하한액을 적용하지 않는다(보험료 자체가 없다).
+      var base = monthly > 0 ? clamp(monthly, p.min, p.max) : 0;
+      var amount = base * RATES.pension.employee * monthCount;
+      total += amount;
+      halves.push({
+        months: p.fromMonth + '~' + p.toMonth + '월',
+        period: p.period,
+        min: p.min,
+        max: p.max,
+        monthCount: monthCount,
+        base: Math.round(base),
+        amount: Math.round(amount)
+      });
+    }
+    return {
+      rate: RATES.pension.employee,
+      monthly: Math.round(monthly),
+      total: total,
+      halves: halves
+    };
+  }
+
   function yearEndTax(opts) {
     var o = opts || {};
     var gross = Math.max(0, toNumber(o.grossSalary));
@@ -499,8 +547,9 @@
     // 소득공제
     var earnedDeduction = workIncomeDeduction(gross);
     var personal = TAX.personalDeduction * (1 + dependents);
-    var pensionBaseMonthly = Math.min(gross / 12, RATES.pension.maxBase);
-    var nationalPension = Math.max(0, pensionBaseMonthly * RATES.pension.employee * 12);
+    // 국민연금은 7월 1일에 기준소득월액 상·하한이 바뀌므로 상반기·하반기를 나눠 계산한다.
+    var pension = nationalPensionDeduction(gross);
+    var nationalPension = Math.max(0, pension.total);
     // 근로자 부담 건강보험 + 장기요양 + 고용보험 (소득 기준 추정)
     var socialInsurance =
       gross * (RATES.health.employee + RATES.health.employee * RATES.ltc.ofHealth + RATES.employment.employee);
@@ -592,6 +641,7 @@
         earned: Math.round(earnedDeduction),
         personal: personal,
         nationalPension: Math.round(nationalPension),
+        pension: pension,
         socialInsurance: Math.round(socialInsurance),
         card: card.deduction,
         total: Math.round(useStandard ? earnedDeduction + personal + nationalPension + card.deduction : incomeDeduction)
@@ -1011,6 +1061,7 @@
     medicalCredit: medicalCredit,
     educationExpense: educationExpense,
     hometownDonationCredit: hometownDonationCredit,
+    nationalPensionDeduction: nationalPensionDeduction,
     yearEndTax: yearEndTax,
     benefitDays: benefitDays,
     unemployment: unemployment,
