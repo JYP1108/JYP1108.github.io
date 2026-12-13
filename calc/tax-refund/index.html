@@ -519,13 +519,13 @@
       var npHalves = [];
       for (var hi = 0; hi < np.halves.length; hi++) {
         var nh = np.halves[hi];
-        var capped = nh.base >= nh.max ? '상한 ' + UI.num(nh.max) + '원'
-          : (nh.base <= nh.min ? '하한 ' + UI.num(nh.min) + '원' : '');
-        npHalves.push(nh.months + ' 기준소득월액 ' + UI.num(nh.base) + '원' + (capped ? '(' + capped + ')' : '')
+        var bound = nh.base >= nh.max ? ' (상한 적용)' : (nh.base <= nh.min ? ' (하한 적용)' : '');
+        npHalves.push(nh.months + ' 기준소득월액 ' + UI.num(nh.base) + bound
           + ' × 4.75% = ' + UI.won(nh.amount));
       }
-      npText = '국민연금 소득공제 ' + UI.won(Math.round(np.total)) + '원(근로자 부담 4.75%).'
-        + ' 기준소득월액 상·하한이 7월 1일에 바뀌어 ' + npHalves.join(', ') + '로 나누어 계산했습니다.';
+      npText = '국민연금 소득공제 ' + UI.won(Math.round(np.total)) + '(근로자 부담 4.75%).'
+        + ' 기준소득월액 상·하한은 7월 1일에 바뀌므로 상·하반기를 나눠 계산했습니다. '
+        + npHalves.join(' · ');
     }
     document.getElementById('nationalPensionDetail').textContent = npText;
 
