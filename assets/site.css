@@ -609,6 +609,23 @@ tbody tr:hover {
   background: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
 }
 
+/* 사례 표: 첫 열은 줄바꿈을 허용해 좁은 화면에서도 금액 열이 밀리지 않게 */
+table.case-table th[scope="row"] {
+  white-space: normal;
+  min-width: 6.5em;
+}
+
+table.case-table th,
+table.case-table td {
+  padding: 9px 11px;
+}
+
+@media (max-width: 480px) {
+  table.case-table {
+    font-size: 0.82rem;
+  }
+}
+
 /* 안내 상자 */
 .note,
 .tip,
@@ -730,6 +747,44 @@ details p:last-child {
 .skip {
   position: absolute;
   left: -9999px;
+}
+
+/* 전체 계산기·가이드 목록 */
+.foot-more {
+  border-top: 1px solid var(--line);
+  margin-top: 44px;
+  padding-top: 22px;
+  font-size: 0.88rem;
+}
+
+.foot-more h2 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.foot-more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.foot-more ul:last-child {
+  margin-bottom: 0;
+}
+
+.foot-more a {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.foot-more a:hover {
+  color: var(--accent);
 }
 
 .skip:focus {

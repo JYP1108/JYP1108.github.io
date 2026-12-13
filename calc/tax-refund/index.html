@@ -218,6 +218,54 @@
     </aside>
   </div>
 
+  <section style="margin-top:36px" id="cases">
+    <h2>총급여 4,000만원, 조건을 하나씩 바꾸면</h2>
+    <p>같은 사람의 조건을 하나씩만 바꿔 이 계산기에 넣어 본 결과입니다. 기준이 되는 입력값은 총급여 4,000만원, 부양가족 1명(배우자), 자녀세액공제 대상 1명, 신용카드 1,500만원이며 나머지 칸은 모두 0원으로 두었습니다. 원천징수된 소득세는 비워 두었기 때문에 계산기가 추정한 기납부세액 1,383,500원을 씁니다. 그래서 아래 환급액은 회사가 실제로 뗀 세금에 따라 달라지고, 조건을 바꿔서 생기는 차이(오른쪽 두 칸)만은 그대로입니다.</p>
+    <div class="table-wrap">
+      <table class="case-table" data-cases="tax-refund">
+        <thead>
+          <tr><th scope="col">바꾼 조건</th><th scope="col">예상 환급액</th><th scope="col">기준과의 차이</th><th scope="col">차이가 나는 이유</th></tr>
+        </thead>
+        <tbody>
+          <tr data-case='{"grossSalary":40000000,"dependents":1,"childrenTaxCredit":1,"credit":15000000}'>
+            <th scope="row">기준 (신용카드 1,500만원)</th>
+            <td data-out="refundWithLocal">451,597원</td>
+            <td>기준</td>
+            <td>총급여의 25%인 1,000만원을 넘긴 500만원에 15%를 적용해 카드 소득공제 750,000원이 나옵니다.</td>
+          </tr>
+          <tr data-case='{"grossSalary":40000000,"dependents":1,"childrenTaxCredit":1,"debit":15000000}'>
+            <th scope="row">같은 1,500만원을 체크카드로</th>
+            <td data-out="refundWithLocal">575,347원</td>
+            <td>+123,750원</td>
+            <td>체크카드 공제율은 30%라 공제액이 1,500,000원으로 두 배가 됩니다. 늘어난 소득공제 750,000원에 15%를 적용한 112,500원과 그 지방소득세 11,250원이 환급액에 더해집니다.</td>
+          </tr>
+          <tr data-case='{"grossSalary":40000000,"dependents":1,"childrenTaxCredit":1,"credit":15000000,"hometownDonation":100000}'>
+            <th scope="row">고향사랑기부금 10만원</th>
+            <td data-out="refundWithLocal">551,597원</td>
+            <td>+100,000원</td>
+            <td>10만원 이하는 100/110으로 계산해 소득세 90,909원이 줄고, 지방소득세 10%를 더하면 기부한 10만원이 그대로 돌아옵니다.</td>
+          </tr>
+          <tr data-case='{"grossSalary":40000000,"dependents":1,"childrenTaxCredit":1,"credit":15000000,"hometownDonation":200000}'>
+            <th scope="row">고향사랑기부금 20만원</th>
+            <td data-out="refundWithLocal">595,597원</td>
+            <td>+144,000원</td>
+            <td>10만원까지는 100/110, 넘는 10만원은 40%를 적용해 소득세 130,909원이 줄어듭니다. 지방소득세를 더하면 144,000원입니다.</td>
+          </tr>
+          <tr data-case='{"grossSalary":40000000,"dependents":1,"childrenTaxCredit":1,"credit":15000000,"donation":200000}'>
+            <th scope="row">같은 20만원을 기부금 칸에</th>
+            <td data-out="refundWithLocal">484,597원</td>
+            <td>+33,000원</td>
+            <td>일반 기부금은 1,000만원까지 15%라 소득세 30,000원, 지방소득세를 더해 33,000원입니다. 고향사랑기부금으로 넣었을 때보다 111,000원 적습니다.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>가장 눈에 띄는 것은 같은 20만원이 어느 칸에 들어가느냐에 따라 33,000원과 144,000원으로 갈리는 대목입니다. 고향사랑기부금은 조세특례제한법 제58조가 정한 계산식을 따로 쓰기 때문에 일반 기부금(소득세법 제59조의4 제4항, 15%·30%)과 같은 칸에 넣으면 환급액이 실제보다 적게 나옵니다. 그래서 이 계산기는 입력칸을 나눠 두었습니다.</p>
+    <p>카드는 어떤 카드로 긁었는지가 금액을 바꿉니다. 최저사용금액인 총급여의 25%는 공제율이 낮은 결제수단부터 채우기 때문에, 문턱을 넘긴 뒤에는 체크카드와 현금영수증이 신용카드보다 두 배 유리합니다. 다만 총급여가 6,000만원이면 문턱이 1,500만원으로 올라가 1,500만원을 다 써도 초과분이 0원이고, 카드 소득공제도 0원입니다. 같은 소비라도 소득이 높을수록 문턱을 넘기 어렵습니다.</p>
+    <p>총급여가 3,000만원처럼 낮으면 건강보험료 공제와 특별세액공제를 포기하고 표준세액공제 13만원을 받는 쪽이 유리해질 수 있습니다. 이 계산기는 두 경우를 모두 계산해 세금이 적은 쪽을 결과에 쓰고, 결과 위 태그에 어느 쪽을 골랐는지 표시합니다.</p>
+    <p class="meta">적용 기준일 2026년 12월 13일 (2026년 귀속, 2027년 2월 정산). 소득세법 제47조·제51조·제55조·제59조의2·제59조의4, 조세특례제한법 제58조·제126조의2, 지방세특례제한법 제167조의2, 국민연금공단 기준소득월액 고시(2025.7.~2026.6. 40만~637만원, 2026.7.~2027.6. 41만~659만원), 국세청 연말정산 안내를 기준으로 했습니다.</p>
+  </section>
+
   <section class="wrap" style="padding:0;width:100%">
     <h2>이 계산기가 세금을 세는 순서</h2>
     <p>연말정산은 회사가 미리 떼 간 세금과 실제로 내야 할 세금의 차이를 정리하는 절차입니다. 미리 낸 세금이 더 많으면 돌려받고, 적으면 더 냅니다. 계산은 다음 순서로 이어집니다.</p>
@@ -317,6 +365,27 @@
     <p class="note">이 계산기는 참고용입니다. 실제 환급액은 회사가 제출한 원천징수영수증과 국세청 정산 결과에 따라 달라집니다. 세무 판단이 필요한 경우 세무 전문가나 국세청 상담(126)을 이용하세요.</p>
   </section>
 </main>
+
+<nav class="foot-more wrap" aria-label="전체 계산기와 가이드">
+  <h2>계산기</h2>
+  <ul>
+    <li><a href="/salary-calc/">실수령액·퇴직금</a></li>
+    <li><a href="/calc/tax-refund/">연말정산 환급액</a></li>
+    <li><a href="/calc/car-tax/">자동차세</a></li>
+    <li><a href="/calc/unemployment/">실업급여</a></li>
+    <li><a href="/calc/weekly-holiday/">주휴수당</a></li>
+    <li><a href="/calc/loan/">대출 이자</a></li>
+  </ul>
+  <h2>가이드</h2>
+  <ul>
+    <li><a href="/guides/year-end-tax-refund.html">연말정산 환급액 늘리는 순서</a></li>
+    <li><a href="/guides/net-pay-2026.html">실수령액은 어떻게 정해지나</a></li>
+    <li><a href="/guides/car-tax-2026.html">자동차세 2기분과 연납</a></li>
+    <li><a href="/guides/unemployment-benefit.html">실업급여 조건과 신청</a></li>
+    <li><a href="/guides/weekly-holiday-pay.html">주휴수당 계산법</a></li>
+    <li><a href="/guides/loan-repayment.html">대출 상환 방식</a></li>
+  </ul>
+</nav>
 
 <footer class="site-foot">
   <div class="wrap">

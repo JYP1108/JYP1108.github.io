@@ -82,7 +82,7 @@
 
 <main id="main" class="wrap">
   <p class="breadcrumb"><a href="/">홈</a> › <a href="/#calculators">계산기</a> › 자동차세</p>
-  <h1>자동차세 계산기 — 2026년 2기분, 차령 경감까지</h1>
+  <h1>자동차세 계산기, 2026년 2기분과 차령 경감</h1>
   <p class="lead">12월 16일부터 31일까지가 2026년 자동차세 2기분 납부 기간입니다. 배기량과 최초 등록 연월만 넣으면 이번에 낼 금액과 1년치 합계를 함께 보여 줍니다. 수입차·재고차는 제작연도를 넣으면 차령기산일까지 반영합니다. 전기차·수소차와 승합·화물도 같은 화면에서 계산합니다.</p>
   <p class="meta">계산 기준 2026년 12월 · 지방세법 제127조·제128조·제150조·제151조, 같은 법 시행령 제122조 (2026년 현행) · 입력값은 브라우저 안에서만 계산됩니다</p>
 
@@ -189,6 +189,84 @@
       <p class="caption" style="margin-top:10px">표준세율 기준 예상액입니다. 지자체 조례·감면에 따라 고지서 금액과 다를 수 있습니다.</p>
     </aside>
   </div>
+
+  <section style="margin-top:40px" id="cases">
+    <h2>같은 2,000cc, 같은 12월인데 고지서가 다른 이유</h2>
+    <p>2,000cc 비영업용 승용차 한 대를 놓고 등록 시점만 바꿔 이 계산기에 넣어 본 결과입니다. 입력값은 차종 승용, 연료 가솔린, 배기량 2,000cc로 고정하고 최초 등록 연월과 제작연도만 아래 표처럼 달리했습니다. 연세액(자동차세)은 다섯 경우 모두 400,000원으로 같습니다. 2,000cc에 cc당 200원을 곱한 금액이고, 여기에 지방교육세 30%가 붙습니다. 금액이 갈리는 것은 차령 경감 때문입니다.</p>
+    <div class="table-wrap">
+      <table class="case-table" data-cases="car-tax">
+        <thead>
+          <tr><th scope="col">등록 시점</th><th scope="col">2기분 납부액</th><th scope="col">1년 합계</th><th scope="col">차령 (1·2기분)</th><th scope="col">경감률 (1·2기분)</th></tr>
+        </thead>
+        <tbody>
+          <tr data-case='{"cc":2000,"regYear":2025,"regMonth":11,"year":2026}'>
+            <th scope="row">2025년 11월 등록</th>
+            <td data-out="secondTotal">260,000원</td>
+            <td data-out="annualTotal">520,000원</td>
+            <td data-out="agePair">1년 / 2년</td>
+            <td data-out="discountPair">0% / 0%</td>
+          </tr>
+          <tr data-case='{"cc":2000,"regYear":2021,"regMonth":3,"year":2026}'>
+            <th scope="row">2021년 3월 등록</th>
+            <td data-out="secondTotal">208,000원</td>
+            <td data-out="annualTotal">416,000원</td>
+            <td data-out="agePair">6년 / 6년</td>
+            <td data-out="discountPair">20% / 20%</td>
+          </tr>
+          <tr data-case='{"cc":2000,"regYear":2024,"regMonth":1,"madeYear":2023,"year":2026}'>
+            <th scope="row">2023년 제작, 2024년 1월 등록</th>
+            <td data-out="secondTotal">234,000원</td>
+            <td data-out="annualTotal">481,000원</td>
+            <td data-out="agePair">3년 / 4년</td>
+            <td data-out="discountPair">5% / 10%</td>
+          </tr>
+          <tr data-case='{"cc":2000,"regYear":2016,"regMonth":10,"year":2026}'>
+            <th scope="row">2016년 10월 등록</th>
+            <td data-out="secondTotal">143,000원</td>
+            <td data-out="annualTotal">299,000원</td>
+            <td data-out="agePair">10년 / 11년</td>
+            <td data-out="discountPair">40% / 45%</td>
+          </tr>
+          <tr data-case='{"cc":2000,"regYear":2013,"regMonth":5,"year":2026}'>
+            <th scope="row">2013년 5월 등록</th>
+            <td data-out="secondTotal">130,000원</td>
+            <td data-out="annualTotal">260,000원</td>
+            <td data-out="agePair">14년 / 14년</td>
+            <td data-out="discountPair">50% / 50%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>경감은 기분세액의 절반씩 따로 계산합니다. 차령이 6년이면 기분세액 200,000원에서 20%(40,000원)를 빼 160,000원이 되고, 지방교육세 48,000원을 더해 2기분이 208,000원입니다. 1기분도 같은 금액이라 1년에 416,000원을 냅니다. 차령이 2년 이하면 경감이 없어서 2기분이 260,000원입니다. 2025년 11월에 등록한 차가 여기 해당합니다.</p>
+    <p>2023년에 만들어진 차를 2024년 1월에 등록했다면 등록일만 보아서는 차령이 3년이지만, 실제로는 4년으로 계산해 13,000원이 적습니다. 차령은 등록일이 아니라 자동차관리법 시행령 제3조의 차령기산일에서 세기 때문입니다. 제작연도가 지난 뒤에 등록한 수입차와 오래된 재고차는 제작연도 12월 31일이 기산일이 됩니다. 이 계산기의 제작연도 칸이 그 차이를 반영합니다.</p>
+    <p>2016년 10월 등록차는 1기분과 2기분 금액이 다릅니다. 기산일이 하반기라 1기분 차령이 한 해 적게 잡혀 10년(경감 40%)이고, 2기분은 11년(경감 45%)입니다. 그래서 1기분 156,000원, 2기분 143,000원으로 13,000원 차이가 납니다. 차령이 12년을 넘으면 12년으로 보고 50%에서 멈추기 때문에 2013년 등록차는 1·2기분 모두 130,000원입니다.</p>
+
+    <h3>올해 처음 등록한 차는 쓴 기간만큼만 냅니다</h3>
+    <p>위 표의 금액은 1월 1일부터 12월 31일까지 차를 보유한 경우입니다. 올해 신규등록한 차는 등록일부터 2기분 말일인 12월 31일까지의 기간만 계산합니다(지방세법 제130조제1항, 같은 법 시행령 제126조). 차령이 3년 미만이면 연세액에 사용일수를 곱한 금액을 그 해 365일로 나누고, 3년 이상이면 해당 기분 세액에 사용일수를 곱한 금액을 기분 일수(2기분은 184일)로 나눕니다. 계산기는 전 기간 기준 금액을 보여 주므로, 아래처럼 직접 한 번 더 계산해 보세요.</p>
+    <div class="table-wrap">
+      <table class="case-table" data-cases="car-tax-prorate">
+        <thead>
+          <tr><th scope="col">등록일 (2026년)</th><th scope="col">일할계산 2기분</th><th scope="col">사용일수</th><th scope="col">전 기간 기준</th></tr>
+        </thead>
+        <tbody>
+          <tr data-prorate-annual="520000" data-prorate-days="42" data-prorate-year-days="365">
+            <th scope="row">11월 20일</th>
+            <td data-out="prorate">59,830원</td>
+            <td>11월 20일~12월 31일, 42일</td>
+            <td>260,000원</td>
+          </tr>
+          <tr data-prorate-annual="520000" data-prorate-days="12" data-prorate-year-days="365">
+            <th scope="row">12월 20일</th>
+            <td data-out="prorate">17,090원</td>
+            <td>12월 20일~12월 31일, 12일</td>
+            <td>260,000원</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>2,000cc 새 차의 연세액은 자동차세 400,000원에 지방교육세 120,000원을 더한 520,000원입니다. 11월 20일에 등록했다면 520,000원 × 42 ÷ 365 = 59,835.6원이므로 10원 미만을 버려 59,830원을 냅니다. 12월 20일에 등록하면 17,090원입니다. 일할계산한 세액이 2,000원에 못 미치면 아예 부과하지 않습니다(같은 조 제4항).</p>
+    <p class="meta">적용 기준일 2026년 12월 13일. 지방세법 제127조(세율·차령 경감), 제130조(수시부과 시 세액계산), 같은 법 시행령 제122조(차령 계산)·제126조(일할계산 방법), 자동차관리법 시행령 제3조(차령기산일)를 적용했습니다. 표준세율 기준이므로 지자체 조례 가감과 감면이 적용되면 고지서 금액은 이보다 적을 수 있습니다.</p>
+  </section>
 
   <section style="margin-top:40px">
     <h2>납부액 계산 근거</h2>
@@ -349,6 +427,27 @@
     <p class="note">이 계산기는 참고용이며 실제 고지액은 위택스(wetax.go.kr)나 시·군·구 고지서로 확인하세요. 표준세율과 2026년 현행 조문을 기준으로 하므로, 조례 가감·감면·일할계산이 적용된 실제 고지액과는 차이가 날 수 있습니다.</p>
   </section>
 </main>
+
+<nav class="foot-more wrap" aria-label="전체 계산기와 가이드">
+  <h2>계산기</h2>
+  <ul>
+    <li><a href="/salary-calc/">실수령액·퇴직금</a></li>
+    <li><a href="/calc/tax-refund/">연말정산 환급액</a></li>
+    <li><a href="/calc/car-tax/">자동차세</a></li>
+    <li><a href="/calc/unemployment/">실업급여</a></li>
+    <li><a href="/calc/weekly-holiday/">주휴수당</a></li>
+    <li><a href="/calc/loan/">대출 이자</a></li>
+  </ul>
+  <h2>가이드</h2>
+  <ul>
+    <li><a href="/guides/year-end-tax-refund.html">연말정산 환급액 늘리는 순서</a></li>
+    <li><a href="/guides/net-pay-2026.html">실수령액은 어떻게 정해지나</a></li>
+    <li><a href="/guides/car-tax-2026.html">자동차세 2기분과 연납</a></li>
+    <li><a href="/guides/unemployment-benefit.html">실업급여 조건과 신청</a></li>
+    <li><a href="/guides/weekly-holiday-pay.html">주휴수당 계산법</a></li>
+    <li><a href="/guides/loan-repayment.html">대출 상환 방식</a></li>
+  </ul>
+</nav>
 
 <footer class="site-foot">
   <div class="wrap">
