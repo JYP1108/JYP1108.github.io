@@ -520,7 +520,7 @@
       for (var hi = 0; hi < np.halves.length; hi++) {
         var nh = np.halves[hi];
         var bound = nh.base >= nh.max ? ' (상한 적용)' : (nh.base <= nh.min ? ' (하한 적용)' : '');
-        npHalves.push(nh.months + ' 기준소득월액 ' + UI.num(nh.base) + bound
+        npHalves.push(nh.months + ' 기준소득월액 ' + UI.won(nh.base) + bound
           + ' × 4.75% = ' + UI.won(nh.amount));
       }
       npText = '국민연금 소득공제 ' + UI.won(Math.round(np.total)) + '(근로자 부담 4.75%).'
