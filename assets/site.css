@@ -89,6 +89,12 @@ img {
   border-bottom: 1px solid var(--line);
 }
 
+/* 자동차세 본문 링크를 누르면 고정 헤더 아래에 도착합니다. */
+main:has([data-cases="car-tax"]) :is(#form, #calculation, #cases, #exceptions),
+main:has([data-cases="car-tax-prorate"]) :is(#payment, #assessment, #prepayment, #ownership) {
+  scroll-margin-top: 6.5rem;
+}
+
 .site-head .inner {
   display: flex;
   align-items: center;
