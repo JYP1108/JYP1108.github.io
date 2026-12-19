@@ -138,11 +138,9 @@ group('① 자동차세 사례 표');
 test('계산기 페이지의 사례 금액이 엔진과 같다', function () {
   checkCarTax('calc/car-tax/index.html');
 });
-test('가이드의 사례 금액이 엔진과 같다', function () {
-  checkCarTax('guides/car-tax-2026.html');
-});
-test('계산기 페이지의 일할계산 금액이 식과 같다', function () {
-  checkProrate('calc/car-tax/index.html');
+test('계산기 입력 사례와 가이드 일할계산 비교표가 중복되지 않는다', function () {
+  assert.ok(!read('guides/car-tax-2026.html').includes('data-cases="car-tax"'));
+  assert.ok(!read('calc/car-tax/index.html').includes('data-cases="car-tax-prorate"'));
 });
 test('가이드의 일할계산 금액이 식과 같다', function () {
   checkProrate('guides/car-tax-2026.html');
@@ -279,10 +277,15 @@ test('계산기·가이드 페이지마다 전체 목록이 있다', function ()
   assert.deepStrictEqual(missing, []);
 });
 
-test('가이드 허브와 홈이 자동차세 가이드를 건다', function () {
-  ['guides/index.html', 'index.html'].forEach(function (rel) {
-    assert.ok(read(rel).indexOf('/guides/car-tax-2026.html') !== -1, rel + '에 자동차세 가이드 링크가 없습니다');
-  });
+test('홈·가이드 허브와 두 자동차세 페이지의 본문 링크가 맞다', function () {
+  const main = rel => read(rel).split('</main>')[0].split('<main')[1];
+  const has = (rel, href) => assert.ok(main(rel).includes('href="' + href + '"'), rel + ' 본문 → ' + href);
+  has('index.html', '/calc/car-tax/');
+  has('index.html', '/guides/car-tax-2026.html');
+  has('guides/index.html', '/calc/car-tax/#form');
+  has('guides/index.html', '/guides/car-tax-2026.html#payment');
+  ['payment', 'prepayment', 'assessment', 'ownership'].forEach(anchor => has('calc/car-tax/index.html', '/guides/car-tax-2026.html#' + anchor));
+  ['form', 'cases'].forEach(anchor => has('guides/car-tax-2026.html', '/calc/car-tax/#' + anchor));
 });
 
 /* ------------------------------------------------------------------ */
